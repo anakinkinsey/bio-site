@@ -81,9 +81,8 @@ const THINGS = [
   {label:'About me', rider:true, when:'Hi', name:'I’m Anakin', text:['I’m a site reliability engineer. I mostly work in Go and Terraform on AWS, and I’ve also used Kubernetes, TypeScript and React.']},
   // up: side projects, one sky lantern each
   {label:'PulseDeck', alt:1.5, x:.74, nx:.8, lantern:0, band:RED, when:'Side project', name:'PulseDeck', text:['Shows the heart rates of everyone in a gym class live on a TV. It has an iPhone app for running the class.'], links:[['App Store','https://apps.apple.com/app/id6800533872']]},
-  {label:'Chess Coach', alt:1.95, x:.26, nx:.2, lantern:1, band:TEAL, when:'Side project', name:'Chess Coach', text:['Watches for finished chess.com games and reviews each one move by move, with short notes on what decided it.']},
-  {label:'Run Mix', alt:2.4, x:.73, nx:.8, lantern:2, band:GOLD, when:'Side project', name:'Run Mix', text:['Getting Spotify music onto a Garmin watch is a pain. This rotates the songs in your playlists so the watch stays fresh.']},
-  {label:'Run Coach', alt:2.85, x:.28, nx:.2, lantern:3, band:PINK, when:'Side project', name:'Run Coach', text:['Saves my Garmin training and recovery data every night so I can ask questions about it.']},
+  {label:'Chess Coach', alt:2.1, x:.26, nx:.2, lantern:1, band:TEAL, when:'Side project', name:'Chess Coach', text:['Watches for finished chess.com games and reviews each one move by move, with short notes on what decided it.']},
+  {label:'Run Mix', alt:2.7, x:.73, nx:.8, lantern:2, band:GOLD, when:'Side project', name:'Run Mix', text:['Getting Spotify music onto a Garmin watch is a pain. This rotates the songs in your playlists so the watch stays fresh.']},
   {label:'Say hello', sign:true, x:.33, nx:.17, when:'Contact', name:'Say hello', text:['Email is the best way to reach me.'], links:[['Email','mailto:anakinkinsey.hcs@gmail.com'],['GitHub','https://github.com/anakinkinsey'],['LinkedIn','https://www.linkedin.com/in/anakin-kinsey-483958162/']]},
   // down: resume, newest first, one cave each
   {label:'Senior SRE · 2023–25', alt:-.5, side:-1, room:0, when:'2023 – 2025', name:'Senior Site Reliability Engineer, Xero', text:['I was incident commander for large incidents across teams.','I led an internal tool migration and trained teams in the US and UK on SLOs and incidents.']},
@@ -321,7 +320,6 @@ function skyLantern(o, t) {
     if (o.lantern === 0) line([[-22, 4], [-10, 4], [-4, -12], [4, 20], [10, 4], [22, 4]], lw * 2.2, '#7a2e3a');
     if (o.lantern === 1) words('♞︎', 0, 4, 40, '#7a2e3a', 400, 'center', 'serif');
     if (o.lantern === 2) { line([[-8, 14], [-8, -16], [14, -21], [14, 9]], lw * 2.2, '#7a2e3a'); g.beginPath(); g.ellipse(-13, 14, 7, 5.5, -.3, 0, 7); g.ellipse(9, 9, 7, 5.5, -.3, 0, 7); g.fill(); }
-    if (o.lantern === 3) line([[-20, 16], [-8, 4], [2, 10], [18, -12]], lw * 2.2, '#7a2e3a'), line([[8, -12], [18, -12], [18, -2]], lw * 2.2, '#7a2e3a');
     // opening and flame
     ink(EE(0, 45, 26, 5), '#5a2f2f', null);
     glow(0, 40, 16 * flick, '255,220,120', .9);
