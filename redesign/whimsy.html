@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anakin Kinsey</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght,SOFT,WONK@9..144,600..900,100,1&family=Nunito:wght@500;700&display=swap">
+<style>
+:root{--ink:#2b2440;--paper:#fff6e6;--tomato:#ff6b4a;--sun:#ffd23f;--sky:#7cc7ff;--leaf:#5cc489;--pink:#ff9ec4;--grape:#9d7bff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:500 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:hidden;background-image:radial-gradient(rgba(43,36,64,.13) 1.2px,transparent 1.3px);background-size:26px 26px}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px dashed var(--grape);outline-offset:4px}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;line-height:1}
+.hand{font-family:Caveat,cursive;font-size:27px;line-height:1.1}
+
+#world{position:relative;width:1100px;height:2540px;margin:0 auto}
+.thing{position:absolute;left:var(--l);top:var(--t);width:var(--w);rotate:var(--r,0deg);transition:rotate .25s,scale .25s,transform .7s cubic-bezier(.5,0,.6,1.4);touch-action:auto;animation:bob var(--d,6s) ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 -10px}}
+@media (min-width:1101px){.thing{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}.thing:hover{scale:1.025}.thing.held{cursor:grabbing;scale:1.06;animation-play-state:paused;transition:rotate .25s,scale .25s}}
+
+#trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#trail path{fill:none;stroke:var(--ink);stroke-opacity:.28;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 18}
+
+h1{font-size:128px;font-weight:900;letter-spacing:-.03em}
+h1 span{display:inline-block;transition:transform .3s cubic-bezier(.3,2,.5,1),color .2s}
+h1 span:hover{transform:translateY(-14px) rotate(-8deg);color:var(--tomato)}
+h1 .word{display:block;white-space:nowrap}
+.under{display:block;width:420px;height:26px;margin:4px 0 8px}
+.intro{font-size:22px;max-width:520px}
+
+.polaroid{background:#fff;padding:16px 16px 12px;box-shadow:0 14px 30px rgba(43,36,64,.18);text-align:center}
+.polaroid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;pointer-events:none}
+.polaroid p{margin-top:8px}
+.tape{position:absolute;width:110px;height:32px;top:-14px;left:50%;margin-left:-55px;rotate:-4deg;background:rgba(255,210,63,.75)}
+.sticky{padding:30px 24px 26px;box-shadow:3px 12px 22px rgba(43,36,64,.16);border-radius:3px 3px 40px 3px}
+
+.panic{border:4px solid var(--ink);border-radius:50%;width:190px;height:190px;background:var(--tomato);color:#fff;font:700 31px/1.05 Caveat,cursive;box-shadow:0 12px 0 var(--ink);transition:.12s;display:block;margin:0 auto}
+.panic:active{translate:0 10px;box-shadow:0 2px 0 var(--ink)}
+.say{text-align:center;margin-top:24px;min-height:62px}
+
+h2{font-size:62px;font-weight:800}
+
+.heart{border:0;background:none;display:block;width:100%;position:relative;animation:beat 1s ease-in-out infinite}
+.heart svg{display:block;width:100%;filter:drop-shadow(0 14px 14px rgba(43,36,64,.2))}
+.heart span{position:absolute;inset:50px 46px auto;color:#fff;text-align:center;font-size:15px;line-height:1.35}
+.heart h3{font-size:36px;margin-bottom:6px}
+@keyframes beat{0%,40%,100%{transform:scale(1)}15%{transform:scale(1.06)}28%{transform:scale(1.01)}}
+
+.tapecase{background:var(--grape);border:4px solid var(--ink);border-radius:18px;padding:18px;box-shadow:8px 10px 0 var(--ink)}
+.label{background:#fff;border-radius:10px;padding:14px 16px;border-top:14px solid var(--sun)}
+.label h3,.card h3{font-size:34px}
+.reels{display:flex;justify-content:center;gap:76px;margin-top:16px}
+.reels i{width:58px;height:58px;border-radius:50%;border:9px dashed #fff;background:var(--ink);animation:spin 5s linear infinite}
+@keyframes spin{to{rotate:1turn}}
+
+.card{background:#fff;border:4px solid var(--ink);border-radius:26px;padding:24px;box-shadow:8px 10px 0 var(--leaf)}
+.knight{font-size:92px;line-height:1;display:inline-block;transition:translate .4s}
+.thing:hover .knight{animation:hop 1s ease}
+@keyframes hop{35%{translate:0 -34px}70%{translate:34px -34px}}
+.bib{background:#fff;border-radius:12px;padding:20px 24px 24px;text-align:center;box-shadow:0 14px 28px rgba(43,36,64,.2);border-top:36px solid var(--sky);border-bottom:12px solid var(--sky);position:relative}
+.bib b{display:block;font:900 76px/1 Fraunces,serif}
+
+.ticket{padding:20px 30px;border-radius:14px;-webkit-mask:radial-gradient(circle 15px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 15px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 15px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 15px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
+.ticket h3{font-size:27px;margin:4px 0 8px}
+.badge{width:190px;height:190px;border-radius:50%;background:var(--sun);border:5px dashed var(--ink);display:grid;place-content:center;text-align:center;padding:16px}
+
+.postcard{background:#fff;padding:36px 40px;box-shadow:0 18px 40px rgba(43,36,64,.2);border:12px solid transparent;border-image:repeating-linear-gradient(45deg,var(--tomato) 0 16px,#fff 16px 28px,var(--sky) 28px 44px,#fff 44px 56px) 12}
+.links{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.links a{padding:9px 20px;border:3px solid var(--ink);border-radius:99px;text-decoration:none;font-weight:700;background:var(--sun);transition:.2s}
+.links a:hover{rotate:-4deg;scale:1.08;background:var(--pink)}
+
+.bit{position:fixed;width:12px;height:12px;pointer-events:none;z-index:99;animation:burst .9s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
+
+@media (max-width:1100px){
+  #world{width:auto;max-width:520px;height:auto;display:flex;flex-direction:column;gap:44px;padding:44px 22px 70px}
+  #trail{display:none}
+  .thing{position:relative;left:0;top:0;width:100%;max-width:var(--w);align-self:center}
+  h1{font-size:clamp(62px,19vw,112px)}
+  .under{width:80%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="world">
+  <svg id="trail" viewBox="0 0 1100 2540" aria-hidden="true"><path d="M300 380C700 400 900 560 640 720S120 760 260 960S900 1080 760 1280S160 1320 280 1560S860 1640 700 1840S200 1960 380 2080S640 2120 550 2220"/></svg>
+
+  <div class="thing" style="--l:30px;--t:60px;--w:660px;--d:9s">
+    <p class="hand">oh, hi! I'm</p>
+    <h1 aria-label="Anakin Kinsey" id="name"><span class="word">Anakin</span><span class="word">Kinsey</span></h1>
+    <svg class="under" viewBox="0 0 420 26" aria-hidden="true"><path d="M4 16Q30 2 56 14T108 14T160 14T212 14T264 14T316 14T368 14T416 12" fill="none" stroke="#ff6b4a" stroke-width="6" stroke-linecap="round"/></svg>
+    <p class="intro">I keep computers from falling over. When they do anyway, I'm the calm one.</p>
+  </div>
+
+  <figure class="thing polaroid" style="--l:740px;--t:56px;--w:310px;--r:5deg">
+    <span class="tape"></span>
+    <img src="me.jpg" alt="Anakin on a mountain summit">
+    <figcaption><p class="hand">me, up high</p></figcaption>
+  </figure>
+
+  <div class="thing sticky" style="--l:70px;--t:480px;--w:270px;--r:-5deg;--d:7s;background:var(--sun)">
+    <p class="hand">Day job stuff: Site Reliability Engineer. Go, Terraform, AWS, and a soft spot for a good dashboard.</p>
+  </div>
+  <div class="thing sticky" style="--l:400px;--t:530px;--w:260px;--r:4deg;--d:5s;background:var(--pink)">
+    <p class="hand">I've been incident commander when a lot of things were on fire at once.</p>
+  </div>
+  <div class="thing" style="--l:760px;--t:500px;--w:270px;--d:8s">
+    <button class="panic" id="panic" type="button">do NOT<br>press</button>
+    <p class="hand say" id="say" aria-live="polite">seriously.</p>
+  </div>
+
+  <div class="thing" style="--l:350px;--t:760px;--w:460px;--r:-2deg"><h2>things I made</h2><p class="hand">(for fun, mostly)</p></div>
+
+  <div class="thing" style="--l:60px;--t:890px;--w:350px;--r:-6deg">
+    <button class="heart" id="heart" type="button">
+      <svg viewBox="0 0 200 180" aria-hidden="true"><path fill="#e8486a" d="M100 176C40 134 4 100 4 57C4 26 27 5 54 5C74 5 91 16 100 34C109 16 126 5 146 5C173 5 196 26 196 57C196 100 160 134 100 176Z"/></svg>
+      <span><h3>PulseDeck</h3>your gym's heart rates,<br>live on the big TV.<br><em>(tap me)</em></span>
+    </button>
+  </div>
+
+  <div class="thing tapecase" style="--l:600px;--t:900px;--w:390px;--r:5deg;--d:7s">
+    <div class="label"><h3>Run Mix</h3><p class="hand">pick songs on your phone, plug in your watch, go run.</p></div>
+    <div class="reels" aria-hidden="true"><i></i><i></i></div>
+  </div>
+
+  <div class="thing card" style="--l:110px;--t:1290px;--w:300px;--r:4deg">
+    <span class="knight" aria-hidden="true">&#9822;&#65038;</span>
+    <h3>Chess Coach</h3>
+    <p>Reviews your chess.com games and gently explains where it all went wrong.</p>
+  </div>
+
+  <div class="thing bib" style="--l:640px;--t:1230px;--w:320px;--r:-4deg;--d:5s">
+    <h3>Run Coach</h3>
+    <b aria-hidden="true">26.2</b>
+    <p>Pulls my Garmin data every night so I can ask if I'm overdoing it.</p>
+  </div>
+
+  <div class="thing" style="--l:70px;--t:1585px;--w:600px;--r:-3deg"><h2>places I've been</h2><p class="hand">well, mostly one place</p></div>
+
+  <div class="thing ticket" style="--l:60px;--t:1730px;--w:400px;--r:-3deg;background:var(--sky)">
+    <p class="hand">May – Aug 2019</p><h3>SRE Intern, Xero</h3>
+    <p>Taught certificates to renew themselves.</p>
+  </div>
+  <div class="thing ticket" style="--l:500px;--t:1800px;--w:400px;--r:3deg;--d:7s;background:var(--leaf)">
+    <p class="hand">2020 – 2023</p><h3>Site Reliability Engineer, Xero</h3>
+    <p>Serverless tooling in Go and Terraform, plus the alerts that watch over it.</p>
+  </div>
+  <div class="thing ticket" style="--l:170px;--t:1990px;--w:420px;--r:2deg;--d:8s;background:var(--tomato)">
+    <p class="hand">2023 – 2025</p><h3>Senior SRE, Xero</h3>
+    <p>Ran big incidents, led a migration, taught SLOs across the US and UK.</p>
+  </div>
+
+  <div class="thing badge" style="--l:880px;--t:1610px;--w:190px;--r:12deg;--d:4s"><p class="hand">AWS Certified Solutions Architect</p></div>
+  <div class="thing sticky" style="--l:720px;--t:2030px;--w:270px;--r:-6deg;background:#d9ccff">
+    <p class="hand">BS Computer Science, Coastal Carolina University</p>
+  </div>
+
+  <div class="thing postcard" style="--l:260px;--t:2240px;--w:580px;--r:-2deg;--d:9s">
+    <h2>say hi!</h2>
+    <p class="hand">greetings from Conway, South Carolina</p>
+    <div class="links">
+      <a href="mailto:anakinkinsey.hcs@gmail.com">email</a>
+      <a href="https://github.com/anakinkinsey">github</a>
+      <a href="https://www.linkedin.com/in/anakin-kinsey-483958162/">linkedin</a>
+      <a href="../app/static/files/resume.pdf">resume</a>
+    </div>
+  </div>
+</main>
+
+<script>
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wide = matchMedia('(min-width: 1101px)');
+const things = [...document.querySelectorAll('.thing')];
+const colors = ['#ff6b4a','#ffd23f','#7cc7ff','#5cc489','#ff9ec4','#9d7bff'];
+
+// Letters of the name hop on hover.
+document.querySelectorAll('.word').forEach(w => w.innerHTML = [...w.textContent].map(c => `<span aria-hidden="true">${c}</span>`).join(''));
+
+function burst(x, y) {
+  if (still) return;
+  for (let i = 0; i < 28; i++) {
+    const bit = document.createElement('i'), a = Math.random() * 6.28, d = 60 + Math.random() * 140;
+    bit.className = 'bit';
+    bit.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % 6]};--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px`;
+    document.body.append(bit);
+    setTimeout(() => bit.remove(), 900);
+  }
+}
+const centre = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+document.getElementById('heart').addEventListener('click', e => burst(...centre(e.currentTarget)));
+
+// Toss things around. Each element keeps its own dragged offset.
+let top_ = 1;
+things.forEach(el => {
+  let start;
+  el.dx = 0; el.dy = 0;
+  el.addEventListener('pointerdown', e => {
+    if (!wide.matches || e.target.closest('a,button')) return;
+    start = [e.clientX - el.dx, e.clientY - el.dy];
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('held');
+    el.style.zIndex = ++top_;
+  });
+  el.addEventListener('pointermove', e => {
+    if (!start) return;
+    el.dx = e.clientX - start[0]; el.dy = e.clientY - start[1];
+    el.style.transform = `translate(${el.dx}px,${el.dy}px)`;
+  });
+  const drop = () => { start = null; el.classList.remove('held'); };
+  el.addEventListener('pointerup', drop);
+  el.addEventListener('pointercancel', drop);
+});
+
+// "Break production": everything slumps, then the same button puts it back.
+const panic = document.getElementById('panic'), say = document.getElementById('say');
+let broken = false;
+panic.addEventListener('click', () => {
+  broken = !broken;
+  things.forEach(el => {
+    if (el.contains(panic)) return;
+    el.style.transform = broken
+      ? `translate(${el.dx + Math.random() * 120 - 60}px,${el.dy + 40 + Math.random() * 110}px) rotate(${Math.random() * 44 - 22}deg)`
+      : `translate(${el.dx}px,${el.dy}px)`;
+  });
+  panic.innerHTML = broken ? 'fix it!' : 'do NOT<br>press';
+  panic.style.background = broken ? 'var(--leaf)' : 'var(--tomato)';
+  say.textContent = broken ? 'you broke production. page the incident commander!' : 'all fixed. we will write a blameless postmortem.';
+  if (!broken) burst(...centre(panic));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anakin Kinsey</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:500 18px/1.5 'Baloo 2',system-ui,sans-serif;color:#46305e;background:#8fd3ff}
+a{color:inherit}
+:focus-visible{outline:3px dashed #ff6f61;outline-offset:3px}
+#stage{position:fixed;inset:0;overflow:hidden;background:linear-gradient(var(--top,#8fd3ff),var(--bottom,#fff3d6))}
+#track{height:900vh}
+
+#stars{position:absolute;inset:0;opacity:0}
+#stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.2}}
+.cloud{position:absolute;width:190px;height:54px;border-radius:99px;background:#fff;opacity:.85}
+.cloud::before{content:"";position:absolute;width:90px;height:90px;border-radius:50%;background:#fff;left:44px;bottom:8px}
+
+#ground{position:absolute;inset:0;pointer-events:none}
+
+#balloon{position:absolute;left:27%;top:16vh;width:min(250px,38vw,30vh);translate:-50% 0;transition:rotate .4s}
+#balloon .float{animation:bob 3.2s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 -16px}}
+#balloon svg{display:block;width:100%;overflow:visible}
+
+.stop{position:absolute;left:68%;top:50%;width:min(440px,88vw);translate:-50% -50%}
+.card{background:rgba(255,255,255,.93);border-radius:36px;padding:28px 32px;box-shadow:0 18px 40px rgba(40,20,70,.18)}
+.card::after{content:"";position:absolute;left:56px;bottom:-18px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.93)}
+h1{font-size:clamp(56px,9vw,108px);line-height:.9;font-weight:800}
+h2{font-size:31px;line-height:1.15;margin-bottom:8px;font-weight:800}
+.when{display:inline-block;background:#ffd166;border-radius:99px;padding:2px 14px;font-size:15px;font-weight:700;margin-bottom:12px}
+.when.pink{background:#ffb3c8}
+.intro p{font-size:22px;margin-top:16px}
+.nudge{display:inline-block;margin-top:14px;font-weight:700;animation:bob 1s ease-in-out infinite alternate}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.links a{background:#ff6f61;color:#fff;text-decoration:none;font-weight:700;border-radius:99px;padding:8px 22px;transition:scale .2s}
+.links a:hover{scale:1.08}
+
+#dots{position:fixed;right:16px;top:50%;translate:0 -50%;display:flex;flex-direction:column-reverse;gap:4px;z-index:2}
+#dots button{width:24px;height:24px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+#dots button::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #46305e;transition:.2s}
+#dots button[aria-current=true]::before{width:18px;height:18px;background:#ff6f61}
+
+#scenery{position:absolute;inset:0;pointer-events:none}
+.thing{position:absolute;translate:-50% -50%;pointer-events:auto;cursor:pointer}
+.thing svg{display:block;width:100%;overflow:visible}
+.thing.spin svg{animation:spin .8s ease}
+@keyframes spin{to{rotate:1turn}}
+.sway{animation:bob 4s ease-in-out infinite alternate}
+.cross{animation:cross 26s linear infinite alternate}
+@keyframes cross{from{transform:translateX(-12vw)}to{transform:translateX(14vw)}}
+.wing{animation:flap .45s ease-in-out infinite alternate;transform-origin:center}
+@keyframes flap{to{transform:scaleY(-.5)}}
+.shoot{position:absolute;width:130px;height:3px;border-radius:9px;background:linear-gradient(90deg,#0000,#fff);rotate:24deg;opacity:0;animation:shoot 5s linear infinite}
+@keyframes shoot{0%,80%{translate:0 0;opacity:0}84%{opacity:1}100%{translate:300px 134px;opacity:0}}
+#land{position:absolute;left:0;bottom:0;width:100%;height:62vh}
+.icon{float:right;width:66px;height:66px;margin:-4px -6px 8px 12px}
+
+@media (max-width:820px){
+  .thing{scale:.6}
+  .icon{width:48px;height:48px}
+  body{font-size:16px}
+  #balloon{left:50%;top:5vh;width:min(170px,26vh)}
+  .stop{left:50%;top:70%}
+  .card{padding:20px 22px}
+  h2{font-size:25px}
+  #dots{right:2px}
+  .intro p{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="stars" aria-hidden="true"></div>
+  <div id="clouds" aria-hidden="true"></div>
+  <div id="scenery" aria-hidden="true"></div>
+  <div id="ground" aria-hidden="true">
+    <svg id="land" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice">
+      <path fill="#a9b8e8" d="M0 420L170 210L270 320L430 130L600 350L760 190L900 330L1050 170L1200 340V500H0Z"/>
+      <path fill="#fff" d="M430 130l-42 49l22-7l18 17l17-15l25 8ZM1050 170l-36 41l20-6l15 14l16-13l22 7ZM170 210l-30 37l17-5l14 12l13-11l18 6Z"/>
+      <path fill="#9bdc8c" d="M0 400Q220 300 470 390T900 380T1200 370V500H0Z"/>
+      <path fill="#6fc47a" d="M0 460Q260 390 560 450T1200 420V500H0Z"/>
+      <g fill="#2f8f5b"><path d="M90 440l22-62l22 62ZM130 452l17-48l17 48ZM1010 430l24-66l24 66ZM1060 442l17-46l17 46ZM520 448l15-44l15 44Z"/></g>
+      <g><path fill="#fff6e6" d="M250 395h60v42h-60ZM860 392h50v38h-50Z"/><path fill="#ff6f61" d="M240 397l40-34l40 34ZM851 394l34-30l34 30Z"/><path fill="#9a6334" d="M272 412h16v25h-16ZM878 408h14v22h-14Z"/></g>
+      <g fill="#ffb3c8"><circle cx="360" cy="460" r="6"/><circle cx="395" cy="476" r="6"/><circle cx="700" cy="468" r="6"/><circle cx="735" cy="452" r="6"/><circle cx="180" cy="482" r="6"/><circle cx="960" cy="470" r="6"/></g>
+    </svg>
+  </div>
+
+  <div id="balloon"><div class="float">
+    <svg viewBox="0 0 200 290" role="img" aria-label="Anakin riding in a hot air balloon">
+      <defs><clipPath id="envelope"><path d="M100 4C45 4 6 44 6 95c0 52 52 78 72 108h44c20-30 72-56 72-108C194 44 155 4 100 4Z"/></clipPath><clipPath id="face"><circle cx="100" cy="229" r="30"/></clipPath></defs>
+      <g clip-path="url(#envelope)"><rect width="200" height="210" fill="#ffd166"/><ellipse cx="100" cy="100" rx="68" ry="130" fill="#ff6f61"/><ellipse cx="100" cy="100" rx="38" ry="130" fill="#ffd166"/><ellipse cx="100" cy="100" rx="12" ry="130" fill="#ff6f61"/></g>
+      <path d="M78 203L80 252M122 203L120 252" stroke="#9a6334" stroke-width="3"/>
+      <image href="me.jpg" x="70" y="199" width="60" height="60" clip-path="url(#face)" preserveAspectRatio="xMidYMid slice"/>
+      <path d="M70 252h60l-6 30q-1 6-8 6H84q-7 0-8-6Z" fill="#9a6334"/>
+      <path d="M70 252h60" stroke="#6e431f" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+  </div></div>
+
+  <main>
+    <section class="stop intro">
+      <h1>Anakin<br>Kinsey</h1>
+      <p>I'm a site reliability engineer in Conway, South Carolina.</p>
+      <span class="nudge">Scroll ↓</span>
+    </section>
+    <section class="stop"><div class="card"><span class="when">2019</span><h2>Intern at Xero</h2><p>I automated AWS certificate renewal. I finished my computer science degree at Coastal Carolina that year.</p></div></section>
+    <section class="stop"><div class="card"><span class="when">2020 – 2023</span><h2>Site Reliability Engineer</h2><p>At Xero. I built AWS tooling in Go and Terraform and set up monitoring and alerts. I got my AWS Solutions Architect Associate in 2021.</p></div></section>
+    <section class="stop"><div class="card"><span class="when">2023 – 2025</span><h2>Senior SRE</h2><p>At Xero. I ran large incidents, led an internal tool migration, and trained US and UK teams on SLOs.</p></div></section>
+    <section class="stop"><div class="card"><span class="when pink">side project</span><svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path fill="#ff5d7a" d="M32 56C14 43 6 34 6 22C6 13 13 8 20 8c5 0 9 3 12 8c3-5 7-8 12-8c7 0 14 5 14 14c0 12-8 21-26 34Z"/><path d="M8 30h14l5-10l8 20l5-10h16" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><h2>PulseDeck</h2><p>Shows a gym class's heart rates live on a TV.</p></div></section>
+    <section class="stop"><div class="card"><span class="when pink">side project</span><svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path fill="#46305e" d="M16 58h34v-7H16ZM20 49h27c1-18-2-33-17-40l-2-6l-6 8C14 19 9 28 8 34l8 6l12-7c-1 7-8 8-8 16Z"/><circle cx="25" cy="21" r="3" fill="#fff"/></svg><h2>Chess Coach</h2><p>Reviews chess.com games automatically after they finish.</p></div></section>
+    <section class="stop"><div class="card"><span class="when pink">side project</span><svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 46V14l32-7v32" fill="none" stroke="#7a5cff" stroke-width="5"/><circle cx="14" cy="47" r="9" fill="#7a5cff"/><circle cx="46" cy="40" r="9" fill="#7a5cff"/></svg><h2>Run Mix</h2><p>Keeps the running music on a Garmin watch fresh.</p></div></section>
+    <section class="stop"><div class="card"><span class="when pink">side project</span><svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path fill="#ff8f4a" d="M6 40l4-22l10 2c2 8 10 10 16 6l8 10c10 2 16 6 16 12v3H8Z"/><path fill="#46305e" d="M7 51h53v6H9Z"/></svg><h2>Run Coach</h2><p>Saves my Garmin training data every night so I can ask questions about it.</p></div></section>
+    <section class="stop"><div class="card"><h2>Contact</h2>
+      <div class="links">
+        <a href="mailto:anakinkinsey.hcs@gmail.com">Email</a>
+        <a href="https://github.com/anakinkinsey">GitHub</a>
+        <a href="https://www.linkedin.com/in/anakin-kinsey-483958162/">LinkedIn</a>
+        <a href="../app/static/files/resume.pdf">Resume</a>
+      </div>
+    </div></section>
+  </main>
+</div>
+<nav id="dots" aria-label="Jump to a height"></nav>
+<div id="track"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const stops = [...document.querySelectorAll('.stop')];
+const last = stops.length - 1;
+$('track').style.height = (last * 100 + 100) + 'vh';
+
+// Sky colours from the ground to space: [top, bottom]
+const sky = [['#8fd3ff','#fff3d6'],['#6bbcff','#dff3ff'],['#7a8fe8','#ffd1b8'],['#4b3f8f','#ff8f7a'],['#0b0b2e','#3a2a6b']];
+const mix = (a, b, t) => '#' + [1,3,5].map(i => Math.round(parseInt(a.substr(i,2),16) * (1-t) + parseInt(b.substr(i,2),16) * t).toString(16).padStart(2,'0')).join('');
+
+for (let i = 0; i < 90; i++) {
+  const s = document.createElement('i');
+  s.style.cssText = `left:${(i*37.7)%100}%;top:${(i*61.3)%100}%;animation-delay:-${i%30/10}s`;
+  $('stars').append(s);
+}
+const clouds = [[6,0,1],[78,.5,.7],[40,1.1,.5],[85,1.7,1],[12,2.2,.6]].map(([left, offset, size]) => {
+  const c = document.createElement('i');
+  c.className = 'cloud';
+  c.style.left = left + '%';
+  c.style.scale = size;
+  $('clouds').append(c);
+  return {c, offset, size};
+});
+
+const heightOf = i => i * (document.documentElement.scrollHeight - innerHeight) / last;
+stops.forEach((stop, i) => {
+  const dot = document.createElement('button');
+  dot.type = 'button';
+  dot.setAttribute('aria-label', stop.querySelector('h1,h2').textContent);
+  dot.onclick = () => scrollTo({top: heightOf(i), behavior: 'smooth'});
+  $('dots').append(dot);
+  stop.addEventListener('focusin', () => scrollTo({top: heightOf(i)}));
+});
+
+// Things you pass on the way up. at = which stop, speed = how fast it goes by (nearer is faster).
+const bird = '<svg viewBox="0 0 60 30"><path class="wing" d="M4 18Q17 2 30 18Q43 2 56 18" fill="none" stroke="#46305e" stroke-width="4" stroke-linecap="round"/></svg>';
+const mini = (a, b) => `<svg viewBox="0 0 60 84"><path fill="${a}" d="M30 2C13 2 3 14 3 29c0 15 15 23 21 33h12c6-10 21-18 21-33C57 14 47 2 30 2Z"/><ellipse cx="30" cy="31" rx="11" ry="30" fill="${b}"/><path d="M25 62l1 10M35 62l-1 10" stroke="#9a6334" stroke-width="2"/><rect x="23" y="71" width="14" height="11" rx="2" fill="#9a6334"/></svg>`;
+const sun = '<svg viewBox="0 0 100 100"><g stroke="#ffd166" stroke-width="6" stroke-linecap="round"><path d="M50 4v12M50 84v12M4 50h12M84 50h12M17 17l9 9M74 74l9 9M17 83l9-9M74 26l9-9"/></g><circle cx="50" cy="50" r="26" fill="#ffd166"/><circle cx="42" cy="46" r="3" fill="#46305e"/><circle cx="58" cy="46" r="3" fill="#46305e"/><path d="M41 57q9 8 18 0" fill="none" stroke="#46305e" stroke-width="3" stroke-linecap="round"/></svg>';
+const kite = '<svg viewBox="0 0 60 120"><path fill="#ff6f61" d="M30 2L56 36L30 70L4 36Z"/><path fill="#ffd166" d="M30 2L56 36H30ZM30 36V70L4 36Z"/><path d="M30 70q-16 14 0 26t-4 22" fill="none" stroke="#46305e" stroke-width="2"/></svg>';
+const plane = '<svg viewBox="0 0 300 60"><path d="M150 30H196" stroke="#46305e" stroke-width="2"/><rect x="2" y="14" width="150" height="32" rx="6" fill="#fff"/><text x="77" y="36" text-anchor="middle" font-size="16" font-weight="800" fill="#ff6f61">HELLO!</text><path fill="#7a5cff" d="M196 30q4-12 34-12h36q26 2 26 12t-26 12h-48q-20-2-22-12Z"/><path fill="#46305e" d="M232 32l-14 24h14l30-24ZM198 24l-4-18h12l14 16Z"/></svg>';
+const rainbow = '<svg viewBox="0 0 200 105" fill="none" stroke-width="11"><path stroke="#ff6f61" d="M8 100a92 92 0 0 1 184 0"/><path stroke="#ffd166" d="M19 100a81 81 0 0 1 162 0"/><path stroke="#8fe0a0" d="M30 100a70 70 0 0 1 140 0"/><path stroke="#b79cff" d="M41 100a59 59 0 0 1 118 0"/></svg>';
+const moon = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fff3c4"/><g fill="#e8d58f"><circle cx="30" cy="32" r="10"/><circle cx="66" cy="62" r="14"/><circle cx="68" cy="28" r="6"/><circle cx="34" cy="70" r="6"/></g></svg>';
+const planet = '<svg viewBox="0 0 120 80"><circle cx="60" cy="40" r="30" fill="#ff9ec4"/><ellipse cx="60" cy="42" rx="56" ry="11" fill="none" stroke="#ffd166" stroke-width="6" transform="rotate(-14 60 40)"/></svg>';
+const rocket = '<svg viewBox="0 0 60 120"><path fill="#ffb454" d="M20 90q10 30 20 0Z"/><path fill="#fff" d="M30 4q24 24 16 84H14Q6 28 30 4Z"/><circle cx="30" cy="42" r="10" fill="#7cc7ff" stroke="#46305e" stroke-width="3"/><path fill="#ff6f61" d="M15 64L2 94h14ZM45 64l13 30H44Z"/></svg>';
+const ufo = '<svg viewBox="0 0 100 60"><path fill="#bff3ff" d="M30 28a20 22 0 0 1 40 0Z"/><ellipse cx="50" cy="36" rx="48" ry="15" fill="#8fe0a0"/><g fill="#46305e"><circle cx="24" cy="38" r="4"/><circle cx="50" cy="42" r="4"/><circle cx="76" cy="38" r="4"/></g></svg>';
+
+const scenery = [
+  // art, left %, top vh at its stop, at, speed, width px, motion
+  [sun,88,14,0,12,130,'sway'], [bird,48,22,0,40,52,'cross'], [bird,56,28,0,40,34,'cross'], [mini('#7cc7ff','#fff'),8,46,0,24,70,'sway'],
+  [kite,90,30,1,55,70,'sway'], [bird,12,70,1,45,46,'cross'], [mini('#b79cff','#ffd166'),48,20,1,30,56,'sway'],
+  [rainbow,62,20,2,38,340,''], [mini('#8fe0a0','#fff'),9,62,2,45,90,'sway'], [bird,44,76,2,55,40,'cross'],
+  [plane,62,16,3,50,330,'cross'], [bird,10,30,3,35,44,'cross'], [mini('#ff9ec4','#fff'),91,74,3,48,66,'sway'],
+  [mini('#ff9ec4','#7a5cff'),90,24,4,45,100,'sway'], [mini('#7cc7ff','#ffd166'),8,74,4,60,62,'sway'], [bird,50,14,4,40,40,'cross'],
+  [mini('#ffd166','#fff'),48,78,5,55,60,'sway'], [kite,9,40,5,50,54,'sway'],
+  [moon,89,17,6,16,130,'sway'], [rocket,9,60,6,70,60,'sway'],
+  [planet,50,17,7,40,150,'sway'], [ufo,90,76,7,55,100,'cross'],
+  [planet,9,76,8,30,100,'sway'], [rocket,50,76,8,55,44,'sway'], [ufo,47,15,8,35,80,'cross'],
+].map(([art, left, top, at, speed, width, motion]) => {
+  const el = document.createElement('div');
+  el.className = 'thing';
+  el.style.cssText = `left:${left}%;width:${width}px`;
+  el.innerHTML = `<div class="${motion}">${art}</div>`;
+  el.onclick = () => { el.classList.remove('spin'); el.offsetWidth; el.classList.add('spin'); };
+  $('scenery').append(el);
+  return {el, top, at, speed};
+});
+for (const [left, top, delay] of [[10,8,0],[55,22,1.7],[30,55,3.2]]) {
+  const s = document.createElement('i');
+  s.className = 'shoot';
+  s.style.cssText = `left:${left}%;top:${top}%;animation-delay:${delay}s`;
+  $('stars').append(s);
+}
+
+function draw() {
+  const progress = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const p = progress * last;
+
+  // Rising: each stop drifts down into view from above.
+  stops.forEach((stop, i) => {
+    const away = p - i;
+    stop.style.transform = `translateY(${away * 80}vh)`;
+    stop.style.opacity = Math.min(1, Math.max(0, (.85 - Math.abs(away)) * 2.5));
+    stop.style.pointerEvents = Math.abs(away) < .5 ? 'auto' : 'none';
+    $('dots').children[i].setAttribute('aria-current', Math.round(p) === i);
+  });
+
+  const k = progress * (sky.length - 1), a = Math.min(sky.length - 2, Math.floor(k)), t = k - a;
+  $('stage').style.setProperty('--top', mix(sky[a][0], sky[a+1][0], t));
+  $('stage').style.setProperty('--bottom', mix(sky[a][1], sky[a+1][1], t));
+  $('stars').style.opacity = Math.max(0, (progress - .6) / .4);
+  $('ground').style.transform = `translateY(${p * 70}vh)`;
+  scenery.forEach(({el, top, at, speed}) => el.style.top = (top + (p - at) * speed) + 'vh');
+  clouds.forEach(({c, offset, size}) => {
+    c.style.top = (((offset * 60 + p * 55 * size) % 150) - 25) + 'vh';
+    c.style.opacity = .85 * Math.max(0, 1 - Math.max(0, progress - .6) * 3);
+  });
+  $('balloon').style.rotate = Math.sin(p * 2.2) * 5 + 'deg';
+}
+addEventListener('scroll', () => requestAnimationFrame(draw), {passive: true});
+addEventListener('resize', draw);
+draw();
+</script>
+</body>
+</html>

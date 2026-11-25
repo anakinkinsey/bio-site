@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anakin Kinsey</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,500;9..40,700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:500 17px/1.55 'DM Sans',system-ui,sans-serif;color:#1f2a44;background:#f3dfc1;overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#track{height:600vh;height:600lvh}
+h1,h2{font-family:'DM Serif Display',Georgia,serif;font-weight:400;line-height:.95}
+#title{position:fixed;translate:-50% -50%;width:min(460px,88vw);pointer-events:none}
+h1{font-size:clamp(64px,9vw,132px);letter-spacing:-.02em}
+#title p{margin-top:18px;max-width:330px;font-size:19px}
+#title small{display:block;margin-top:22px;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+
+/* paper tags */
+.spot{position:fixed;translate:-50% -50%;display:flex;align-items:center;gap:9px;white-space:nowrap;border:0;cursor:pointer;color:#1f2a44;background:#fbf4e4;font:700 14px 'DM Sans',sans-serif;padding:8px 8px 8px 15px;border-radius:4px;box-shadow:0 6px 14px #10162c45;transition:transform .2s,background .2s}
+.spot i{width:24px;height:24px;border-radius:50%;background:#d1553b;color:#fbf4e4;display:grid;place-items:center;font:700 18px/1 'DM Sans';font-style:normal;transition:rotate .2s}
+.spot:hover{transform:translateY(-3px) rotate(-2deg)}
+.spot[aria-expanded=true]{background:#1f2a44;color:#fbf4e4}
+.spot[aria-expanded=true] i{rotate:45deg}
+:focus-visible{outline:3px solid #d1553b;outline-offset:3px}
+
+#note{position:fixed;width:min(340px,calc(100vw - 24px));background:#fbf4e4;padding:26px 26px 24px;border-radius:6px;box-shadow:0 22px 50px #10162c66;z-index:3;animation:pop .25s ease}
+#note::before{content:"";position:absolute;inset:7px;border:1.5px solid #1f2a4440;border-radius:3px;pointer-events:none}
+#note[hidden]{display:none}
+@keyframes pop{from{translate:0 10px;opacity:0}}
+#note h2{font-size:29px;line-height:1.05;margin:6px 30px 12px 0}
+#note .when{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#a93d27}
+#note p+p{margin-top:8px}
+#note a{position:relative;color:inherit;font-weight:700;margin-right:14px;text-underline-offset:4px}
+#close{position:absolute;right:14px;top:14px;z-index:1;width:34px;height:34px;border:0;border-radius:50%;background:#1f2a4414;font-size:20px;cursor:pointer;color:inherit}
+@media (max-width:819px){#title{background:#fbf4e4;padding:24px 24px 22px;border-radius:6px;box-shadow:0 14px 34px #10162c55}#title h1{font-size:58px}#title p{margin-top:12px;font-size:17px}#title small{margin-top:14px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <div id="title"><h1>Anakin<br>Kinsey</h1><p>I'm a site reliability engineer in Conway, South Carolina.</p><small>Scroll to climb ↓</small></div>
+  <div id="spots"></div>
+</main>
+<aside id="note" hidden aria-live="polite"></aside>
+<div id="track"></div>
+
+<script>
+const cv = document.getElementById('sky'), g = cv.getContext('2d');
+const note = document.getElementById('note'), title = document.getElementById('title');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const face = new Image(); face.src = 'me.jpg';
+const TOP = 5;
+let W, H, narrow, cam = 0, open = null;
+
+const INK = '#1f2a44', CREAM = '#fbf4e4', RUST = '#d1553b', GOLD = '#e8a93e', PINK = '#e99a86', TEAL = '#2f6f73', SAGE = '#88a777';
+
+// ---------- the story: each entry is a thing in the world ----------
+const THINGS = [
+  {label:'About me', alt:0, rider:true, when:'Hi', name:'I’m Anakin', text:['I’m a site reliability engineer. I mostly work in Go and Terraform on AWS, and I’ve also used Kubernetes, TypeScript and React.']},
+  {label:'School', alt:.25, lift:74, x:.17, nx:.22, when:'2016 – 2019', name:'Coastal Carolina University', text:['BS in Computer Science. I also tutored other CS students in Java, Python, operating systems and Linux.']},
+  {label:'Intern, 2019', alt:1.25, lift:80, x:.39, nx:.4, when:'May – Aug 2019', name:'Site Reliability Intern, Xero', text:['Xero makes cloud accounting software.','I learned serverless on AWS and built a system that renews AWS certificates automatically.']},
+  {label:'SRE, 2020', alt:2.05, lift:80, x:.29, nx:.34, when:'2020 – 2023', name:'Site Reliability Engineer, Xero', text:['I built AWS resource tagging with Lambda, SQS and SNS in Go and Terraform, and a React page for infrastructure information.','I also got my AWS Solutions Architect Associate in 2021.']},
+  {label:'Senior SRE', alt:2.9, lift:80, x:.2, nx:.28, when:'2023 – 2025', name:'Senior Site Reliability Engineer, Xero', text:['I was incident commander for large incidents across teams.','I led an internal tool migration and trained teams in the US and UK on SLOs and incidents.']},
+  {label:'PulseDeck', alt:3.45, lift:-70, x:.74, nx:.72, lantern:RUST, when:'Side project', name:'PulseDeck', text:['Shows the heart rates of everyone in a gym class live on a TV. It has an iPhone app for running the class.'], links:[['App Store','https://apps.apple.com/app/id6800533872']]},
+  {label:'Chess Coach', alt:3.85, lift:-70, x:.26, nx:.28, lantern:TEAL, when:'Side project', name:'Chess Coach', text:['Watches for finished chess.com games and reviews each one move by move, with short notes on what decided it.']},
+  {label:'Run Mix', alt:4.25, lift:-70, x:.73, nx:.72, lantern:GOLD, when:'Side project', name:'Run Mix', text:['Getting Spotify music onto a Garmin watch is a pain. This rotates the songs in your playlists so the watch stays fresh.']},
+  {label:'Run Coach', alt:4.62, lift:-70, x:.3, nx:.28, lantern:PINK, when:'Side project', name:'Run Coach', text:['Saves my Garmin training and recovery data every night so I can ask questions about it.']},
+  {label:'Say hello', alt:5.45, x:.68, nx:.5, when:'Contact', name:'Say hello', text:['Email is the best way to reach me.'], links:[['Email','mailto:anakinkinsey.hcs@gmail.com'],['GitHub','https://github.com/anakinkinsey'],['LinkedIn','https://www.linkedin.com/in/anakin-kinsey-483958162/'],['Resume','../app/static/files/resume.pdf']]}
+];
+const px = t => W * (narrow ? t.nx : t.x);
+const py = alt => H * (1 - alt + cam);
+
+// ---------- tags and notes ----------
+THINGS.forEach(t => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'spot';
+  b.setAttribute('aria-expanded', 'false');
+  b.innerHTML = `${t.label}<i aria-hidden="true">+</i>`;
+  b.onclick = e => { e.stopPropagation(); open === t ? shut() : show(t); };
+  b.onfocus = () => { if (!t.rider && b.matches(':focus-visible')) scrollTo({top: Math.max(0, Math.min(TOP, t.alt - .45)) * H}); };
+  document.getElementById('spots').append(b);
+  t.el = b;
+});
+function show(t) {
+  shut();
+  open = t;
+  t.el.setAttribute('aria-expanded', 'true');
+  note.innerHTML = `<button id="close" type="button" aria-label="Close">×</button><p class="when">${t.when}</p><h2>${t.name}</h2>`
+    + t.text.map(p => `<p>${p}</p>`).join('')
+    + (t.links ? `<p>${t.links.map(([n, u]) => `<a href="${u}">${n}</a>`).join('')}</p>` : '');
+  note.hidden = false;
+  document.getElementById('close').onclick = shut;
+  place();
+}
+function shut() { if (open) open.el.setAttribute('aria-expanded', 'false'); open = null; note.hidden = true; }
+note.onclick = e => e.stopPropagation();
+addEventListener('click', shut);
+addEventListener('keydown', e => e.key === 'Escape' && shut());
+function place() {
+  if (!open) return;
+  const x = open.sx, y = open.sy, w = note.offsetWidth, h = note.offsetHeight, half = open.el.offsetWidth / 2 + 16;
+  if (y < -40 || y > H + 40) return shut();
+  const left = narrow ? (W - w) / 2 : (x + half + w < W - 12 ? x + half : x - half - w);
+  const top = narrow ? (y > H * .5 ? y - h - 30 : y + 30) : y - h / 2;
+  note.style.left = Math.max(12, Math.min(W - w - 12, left)) + 'px';
+  note.style.top = Math.max(12, Math.min(H - h - 12, top)) + 'px';
+}
+
+// ---------- cut paper ----------
+const rand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = v => Math.max(0, Math.min(1, v));
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(lerp(v, y[i], t)).toString(16).padStart(2, '0')).join(''); };
+
+// Fill the current path as a sheet of paper casting a shadow.
+function paper(fill, lift = 1) {
+  g.save();
+  g.shadowColor = 'rgba(20,24,52,.28)'; g.shadowBlur = 16 * lift; g.shadowOffsetY = 5 * lift; g.shadowOffsetX = 3 * lift;
+  g.fillStyle = fill; g.fill();
+  g.restore();
+}
+function poly(points) { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); };
+// A smooth wave across the screen, closed at the bottom.
+function wave(y, amp, freq, phase) {
+  g.beginPath(); g.moveTo(-40, H * 3);
+  for (let x = -40; x <= W + 40; x += 16) g.lineTo(x, y + Math.sin(x / W * freq + phase) * amp + Math.sin(x / W * freq * 2.7 + phase) * amp * .3);
+  g.lineTo(W + 40, H * 3); g.closePath();
+}
+// Scalloped cloud with a flat base.
+function cloud(x, y, w, col) {
+  const u = w / 10;
+  g.beginPath();
+  g.moveTo(x - 5 * u, y);
+  g.arc(x - 3.5 * u, y, 1.5 * u, Math.PI, Math.PI * 1.65);
+  g.arc(x - 1.2 * u, y - 1.1 * u, 2 * u, Math.PI * 1.05, Math.PI * 1.75);
+  g.arc(x + 1.6 * u, y - .8 * u, 1.8 * u, Math.PI * 1.25, Math.PI * 1.95);
+  g.arc(x + 3.6 * u, y, 1.4 * u, Math.PI * 1.35, Math.PI * 2);
+  g.closePath();
+  paper(col, .8);
+}
+function tree(x, base, h, col) {
+  poly([[x - h * .3, base], [x, base - h], [x + h * .3, base]]); g.fillStyle = col; g.fill();
+  poly([[x, base - h], [x + h * .3, base], [x, base]]); g.fillStyle = 'rgba(15,20,45,.22)'; g.fill();
+}
+function ridge(x1, y1, x2, y2, rough, r, depth = 3) {
+  if (!depth) return [[x2, y2]];
+  const mx = (x1 + x2) / 2 + (r() - .5) * rough * .5, my = (y1 + y2) / 2 + (r() - .5) * rough;
+  return [...ridge(x1, y1, mx, my, rough * .55, r, depth - 1), ...ridge(mx, my, x2, y2, rough * .55, r, depth - 1)];
+}
+
+// Sky: three flat tones per height, drawn as rings round the sun or moon.
+const SKY = [[0,'#f3dfc1','#f6e7cc','#fbf0da'],[1.8,'#a9cbc9','#bcd6cf','#d5e4d6'],[3,'#d98a83','#e6a08a','#f0bb97'],[3.9,'#4d4a7c','#615785','#7d6590'],[5,'#18203c','#1f294a','#29345a']];
+function skyAt(c) {
+  let i = 0; while (i < SKY.length - 2 && c > SKY[i + 1][0]) i++;
+  const a = SKY[i], b = SKY[i + 1], t = clamp((c - a[0]) / (b[0] - a[0]));
+  return [1, 2, 3].map(k => mix(a[k], b[k], t));
+}
+
+let massif = [];
+function shapeOfMountain() {
+  const X = (wide, phone) => W * (narrow ? phone : wide), Y = alt => H * (1 - alt);
+  // the corners at alt 2.9, 2.05 and 1.25 are the camps
+  const spine = [[X(-.15,-.3), Y(2.4)], [X(.08,.08), Y(2.62)], [X(.2,.28), Y(2.9)], [X(.25,.32), Y(2.35)], [X(.29,.34), Y(2.05)], [X(.34,.4), Y(2.05)], [X(.36,.4), Y(1.5)], [X(.39,.4), Y(1.25)], [X(.45,.5), Y(1.25)], [X(.47,.6), Y(.75)], [X(.55,.78), Y(.35)], [X(.7,1.1), Y(-.05)]];
+  const r = rand(402);
+  let line = [spine[0]];
+  for (let i = 1; i < spine.length; i++) {
+    const flat = Math.abs(spine[i][1] - spine[i - 1][1]) < 1;
+    line.push(...(flat ? [spine[i]] : ridge(...spine[i - 1], ...spine[i], H * .03, r)));
+  }
+  return line;
+}
+function mountain() {
+  if (py(3.1) > H) return;
+  const Y = alt => H * (1 - alt);
+  const body = [...massif, [W * 1.1, H * 1.5], [-W * .5, H * 1.5]];
+  // two sheets behind the front one give it depth
+  [[.075, .15, '#b9c4bb'], [.036, .075, '#7f9ba0']].forEach(([dx, dy, col]) => {
+    g.save(); g.translate(W * dx, H * dy + cam * H); poly(body); paper(col, 1.4); g.restore();
+  });
+  g.save(); g.translate(0, cam * H);
+  poly(body); paper('#35496b', 1.8);
+  g.save(); poly(body); g.clip();
+  // bands of colour, from pines at the bottom to snow at the top
+  [[1.95, '#2f5a73', 8, 1], [1.15, TEAL, 6, 3], [.62, '#4c8272', 7, 5], [.22, SAGE, 5, 2]].forEach(([alt, col, f, ph]) => { wave(Y(alt), H * .07, f, ph); paper(col, 1.2); });
+  [[.04, 1.02, .2, '#3d7a74'], [.3, .7, .17, '#437c68'], [.1, .5, .22, '#6d9a76']].forEach(([x, alt, w, col]) => {
+    poly([[W * (x - w), Y(alt - .5)], [W * x, Y(alt)], [W * (x + w), Y(alt - .55)]]); paper(col, 1.4);
+    poly([[W * x, Y(alt)], [W * (x + w), Y(alt - .55)], [W * (x + w * .15), Y(alt - .52)]]); g.fillStyle = 'rgba(20,30,60,.18)'; g.fill();
+  });
+  const s = rand(15);
+  let x = W, y = Y(2.5);
+  const snow = [[-W * .5, Y(3.2)], [W, Y(3.2)], [x, y]];
+  for (let i = 1; i <= 24; i++) { const nx = W - i * W * .06, ny = Y(i % 2 ? 2.46 - s() * .05 : 2.54 + s() * .04); snow.push([nx, ny]); }
+  poly(snow); paper(CREAM, 1.4);
+  g.restore();
+  // trees on the lower slopes
+  const f = rand(31);
+  for (let i = 0; i < 70; i++) {
+    const alt = f() * f() * .95 - .05, xx = f() * W * .75;
+    const edge = massif.find(p => p[1] >= Y(alt));
+    if (edge && xx < edge[0] - 24) tree(xx, Y(alt), H * (.03 + f() * .035), ['#24544a', '#2f6657', '#1d4540'][i % 3]);
+  }
+  // stitched trail linking the camps
+  const way = [[.17,.22,.2], [.4,.55,.6], [.18,.2,.92], [.38,.39,1.25], [.12,.14,1.65], [.29,.34,2.05], [.1,.12,2.45], [.2,.28,2.9]].map(([a, b, alt]) => [W * (narrow ? b : a), Y(alt)]);
+  stitch(way, CREAM);
+  g.restore();
+}
+function stitch(way, col) {
+  g.setLineDash([10, 10]); g.lineCap = 'round'; g.lineWidth = 3.5; g.strokeStyle = col;
+  g.beginPath(); g.moveTo(...way[0]);
+  for (let i = 1; i < way.length; i++) { const [x1, y1] = way[i - 1], [x2, y2] = way[i]; g.bezierCurveTo(x1, (y1 + y2) / 2, x2, (y1 + y2) / 2, x2, y2); }
+  g.stroke(); g.setLineDash([]);
+}
+
+function school(x, y) {
+  g.save(); g.translate(x, y); const k = Math.min(1.2, H / 740); g.scale(k, k);
+  g.beginPath(); g.rect(-36, -26, 72, 42); paper(CREAM);
+  poly([[-46, -24], [0, -56], [46, -24]]); paper(RUST);
+  g.beginPath(); g.roundRect(-9, -8, 18, 24, [9, 9, 0, 0]); g.fillStyle = INK; g.fill();
+  g.fillStyle = GOLD; [-28, 17].forEach(wx => g.fillRect(wx, -15, 11, 12));
+  tree(-56, 16, 42, '#1d4540'); tree(58, 16, 32, '#2f6657');
+  g.restore();
+}
+function camp(x, y, col, t) {
+  g.save(); g.translate(x, y);
+  poly([[-58, 2], [-34, -30], [-10, 2]]); paper(col);
+  poly([[-34, -30], [-26, 2], [-40, 2]]); g.fillStyle = INK; g.fill();
+  g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -56); g.stroke();
+  const w = Math.sin(t * 2.5) * 4;
+  poly([[0, -56], [20, -52 + w * .5], [44, -50 + w], [34, -41 + w], [44, -32 + w], [20, -36 + w * .5], [0, -32]]); paper(col, .7);
+  g.restore();
+}
+function lantern(x, y, s, col, t, n) {
+  x += Math.sin(t * .8 + n) * 5; y += Math.sin(t * 1.1 + n * 2) * 4;
+  g.save(); g.translate(x, y); g.scale(s / 60, s / 60);
+  g.fillStyle = 'rgba(255,224,160,.14)'; [112, 88].forEach(r => { disc(0, -4, r); g.fill(); });
+  const body = () => { g.beginPath(); g.moveTo(-30, 52); g.bezierCurveTo(-72, 20, -62, -62, 0, -62); g.bezierCurveTo(62, -62, 72, 20, 30, 52); g.closePath(); };
+  body(); paper(col);
+  g.save(); body(); g.clip();
+  g.fillStyle = 'rgba(251,244,228,.85)'; g.beginPath(); g.ellipse(0, -4, 20, 66, 0, 0, 7); g.fill();
+  g.fillStyle = col; g.beginPath(); g.ellipse(0, -4, 7, 66, 0, 0, 7); g.fill();
+  g.restore();
+  g.fillStyle = INK; g.fillRect(-31, 50, 62, 8);
+  disc(0, 66, 6); g.fillStyle = GOLD; g.fill();
+  g.restore();
+}
+function balloon(x, y, s, tilt, t) {
+  g.save(); g.translate(x, y); g.rotate(tilt); g.scale(s / 100, s / 100);
+  const envelope = () => { g.beginPath(); g.moveTo(-24, 62); g.bezierCurveTo(-38, 34, -100, 4, -100, -52); g.bezierCurveTo(-100, -112, -55, -148, 0, -148); g.bezierCurveTo(55, -148, 100, -112, 100, -52); g.bezierCurveTo(100, 4, 38, 34, 24, 62); g.closePath(); };
+  envelope(); paper(RUST, 2.2);
+  g.save(); envelope(); g.clip();
+  [[68, CREAM], [36, GOLD]].forEach(([k, col]) => {
+    g.beginPath(); g.moveTo(0, -150);
+    g.bezierCurveTo(k * 1.33, -146, k * 1.33, -8, k * .24, 66); g.lineTo(-k * .24, 66);
+    g.bezierCurveTo(-k * 1.33, -8, -k * 1.33, -146, 0, -150); g.fillStyle = col; g.fill();
+  });
+  // scalloped trim and one shaded half
+  g.fillStyle = INK; g.fillRect(-110, -42, 220, 17);
+  g.fillStyle = CREAM; for (let i = -96; i <= 96; i += 24) { poly([[i - 6, -33.5], [i, -40], [i + 6, -33.5], [i, -27]]); g.fill(); }
+  g.fillStyle = 'rgba(31,42,68,.16)'; g.fillRect(0, -160, 120, 240);
+  g.restore();
+  g.fillStyle = GOLD; g.beginPath(); g.moveTo(-7, 80); g.quadraticCurveTo(-9, 72, 0, 64 + Math.sin(t * 18) * 3); g.quadraticCurveTo(9, 72, 7, 80); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 2;
+  [[-24, -36], [-9, -16], [9, 16], [24, 36]].forEach(([a, b]) => { g.beginPath(); g.moveTo(a, 62); g.lineTo(b, 138); g.stroke(); });
+  if (face.complete && face.naturalWidth) {
+    disc(0, 112, 33); paper(CREAM);
+    g.save(); disc(0, 112, 29); g.clip(); g.drawImage(face, -32, 80, 64, 64); g.restore();
+  }
+  g.beginPath(); g.roundRect(-40, 134, 80, 40, [3, 3, 14, 14]); paper('#a86a3d');
+  g.fillStyle = '#86512e'; for (let i = -40; i < 40; i += 20) { g.fillRect(i, 142, 10, 11); g.fillRect(i + 10, 153, 10, 11); }
+  g.beginPath(); g.roundRect(-45, 131, 90, 9, 4); paper('#5f3a26', .5);
+  g.restore();
+}
+
+// paper grain
+const grain = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 220;
+  const x = c.getContext('2d'), r = rand(7), d = x.createImageData(220, 220);
+  for (let i = 0; i < d.data.length; i += 4) { const light = r() > .5, v = light ? 255 : 40; d.data.set([v, v, v, r() * 22], i); }
+  x.putImageData(d, 0, 0);
+  return c;
+})();
+const starField = (() => { const r = rand(1234); return Array.from({length: 120}, () => [r(), r(), r(), r() * 7]); })();
+
+const FLIGHT = [[0,.46,.74],[.8,.7,.76],[1.7,.63,.74],[2.5,.68,.72],[3.1,.5,.5],[4.3,.5,.5],[5,.28,.5]];
+function flight(c) {
+  let i = 0; while (i < FLIGHT.length - 2 && c > FLIGHT[i + 1][0]) i++;
+  const a = FLIGHT[i], b = FLIGHT[i + 1], u = clamp((c - a[0]) / (b[0] - a[0])), e = u * u * (3 - 2 * u), k = narrow ? 2 : 1;
+  return [lerp(a[k], b[k], e), (b[k] - a[k]) * Math.sin(u * Math.PI)];
+}
+
+// ---------- draw ----------
+function frame(ms) {
+  const t = still ? 0 : ms / 1000;
+  cam += (Math.min(TOP, scrollY / H) - cam) * (still ? 1 : .12);
+  const night = clamp((cam - 3.2) / 1.5);
+
+  const [outer, midTone, inner] = skyAt(cam);
+  g.fillStyle = outer; g.fillRect(0, 0, W, H);
+  const hello = THINGS[THINGS.length - 1];
+  const sx = W * .86, sy = H * (.18 + cam * .24), unit = Math.min(W, H);
+  if (cam < 3.6) {
+    [[.62, midTone], [.38, inner]].forEach(([r, col]) => { disc(sx, sy, unit * r); g.fillStyle = col; g.fill(); });
+    disc(sx, sy, unit * .09); paper(GOLD);
+  }
+  starField.forEach(([x, y, r, p]) => {
+    if (!night) return;
+    const X = x * W, Y = (y * H + cam * 40) % H, k = (2 + r * 5) * (.8 + .2 * Math.sin(t * 1.5 + p));
+    g.globalAlpha = night; g.fillStyle = CREAM;
+    if (r > .75) { poly([[X, Y - k], [X + k * .25, Y - k * .25], [X + k, Y], [X + k * .25, Y + k * .25], [X, Y + k], [X - k * .25, Y + k * .25], [X - k, Y], [X - k * .25, Y - k * .25]]); g.fill(); }
+    else { disc(X, Y, 1 + r); g.fill(); }
+    g.globalAlpha = 1;
+  });
+
+  // moon
+  const mr = Math.min(W * .31, H * .23), my = py(hello.alt), mx = px(hello);
+  if (my > -mr * 2) {
+    g.fillStyle = 'rgba(251,244,228,.07)'; [1.9, 1.45].forEach(k => { disc(mx, my, mr * k); g.fill(); });
+    disc(mx, my, mr); paper(CREAM, 2);
+    g.fillStyle = '#eadfc4'; [[-.55,-.4,.14], [.48,.48,.19], [.6,-.42,.08], [-.42,.6,.1]].forEach(([dx, dy, r]) => { disc(mx + dx * mr, my + dy * mr, r * mr); g.fill(); });
+  }
+
+  // clouds, each tinted by the sky behind it
+  const q = rand(5), tint = mix(mix(CREAM, outer, .18), '#3b4570', night);
+  for (let i = 0; i < 16; i++) {
+    const alt = .9 + i * .3, y = H * (1 - alt * .6 - .15 + cam * .6), x = ((q() + t * .002 * (1 + i % 3)) % 1.4 - .2) * W;
+    const w = 130 + q() * 190;
+    if (y > -120 && y < H + 120) cloud(x, y, w, tint);
+  }
+
+  // far ranges
+  [[.66, .2, '#d9a78f', .4, 21], [.76, .15, '#a9a98c', .6, 5]].forEach(([at, amp, col, speed, seed]) => {
+    const y = H * (at + cam * speed), r = rand(seed);
+    if (y - H * amp > H) return;
+    const pts = [[-20, y]];
+    for (let i = 1; i <= 7; i++) pts.push([W * i / 7, y - (i % 2 ? H * amp * (.55 + r() * .6) : H * amp * .1 * r())]);
+    poly([...pts, [W + 20, y], [W + 20, H * 2], [-20, H * 2]]); paper(col, 1.4);
+  });
+
+  mountain();
+
+  // meadow
+  [[.855, SAGE, 5, 0, 1], [.91, '#5f8d6a', 7, 2.4, 1.12], [.97, '#2f6657', 4, 4.5, 1.25]].forEach(([at, col, f, ph, speed], k) => {
+    const y = H * (at + cam * speed);
+    if (y - H * .06 > H) return;
+    wave(y, H * .025, f, ph); paper(col, 1.6);
+    const r = rand(61 + k);
+    for (let i = 0; i < 12; i++) { const x = (.84 + (r() - .5) * .36) * W; tree(x, y + H * .03 + r() * H * .03, 24 + r() * 34 + k * 8, ['#24544a', '#1d4540', '#173a37'][k]); }
+  });
+
+  const [me, college, intern, sre, senior] = THINGS;
+  school(px(college), py(college.alt) + 6);
+  [[intern, RUST], [sre, GOLD], [senior, PINK]].forEach(([o, col]) => camp(px(o), py(o.alt), col, t));
+
+  // the stitch carries on from the summit to the moon
+  stitch(THINGS.slice(4).map(o => [px(o), py(o.alt)]), 'rgba(251,244,228,.65)');
+  THINGS.filter(o => o.lantern).forEach((o, n) => { const y = py(o.alt) - 8; if (y > -200 && y < H + 200) lantern(px(o), y, Math.min(60, H * .072), o.lantern, t, n); });
+
+  // clouds around the summit
+  [[.5, 2.74, .24], [.86, 2.9, .2], [.02, 2.58, .22]].forEach(([x, alt, w], i) => { const y = py(alt) + H * .06; if (y > -200 && y < H + 200) cloud(W * x + Math.sin(t * .2 + i) * 16, y, W * w, tint); });
+
+  const [across, lean] = flight(cam);
+  const s = Math.min(narrow ? W * .17 : W * .09, H * (narrow ? .08 : .135));
+  const bx = W * across + Math.sin(t * .6) * 8, by = H * (narrow ? .47 : .45) + Math.sin(t * 1.3) * 7;
+  balloon(bx, by, s, lean * .22 + Math.sin(t * .9) * .018, t);
+
+  g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
+
+  title.style.left = (narrow ? 50 : 77) + '%';
+  title.style.top = py(narrow ? .8 : .54) + 'px';
+  title.style.opacity = clamp(1 - cam * 2);
+  THINGS.forEach(o => {
+    // the rider's tag hangs under the basket
+    o.sx = o.rider ? bx : px(o);
+    const y = o.sy = o.rider ? by + s * 2.08 : py(o.alt) - (o.lift || 0);
+    o.el.style.left = o.sx + 'px'; o.el.style.top = y + 'px';
+    o.el.style.visibility = y > -40 && y < H + 20 ? 'visible' : 'hidden';
+  });
+  place();
+  if (!still) requestAnimationFrame(frame);
+}
+
+function size() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = document.documentElement.clientWidth; H = innerHeight; narrow = W < 820;
+  cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  massif = shapeOfMountain();
+  if (still) frame(0);
+}
+addEventListener('resize', size);
+if (still) addEventListener('scroll', () => frame(0), {passive: true});
+face.onload = () => still && frame(0);
+size();
+if (!still) requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,3 +1,5 @@
 app/public/
 resources/
 app/node_modules/
+cloudflare/public/
+cloudflare/.wrangler/

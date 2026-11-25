@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anakin Kinsey</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,500;9..40,700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:500 17px/1.55 'DM Sans',system-ui,sans-serif;color:#1f2a44;background:#f3dfc1;overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2{font-family:'DM Serif Display',Georgia,serif;font-weight:400;line-height:.95}
+#title{position:fixed;translate:-50% -50%;width:min(360px,calc(100vw - 40px))}
+h1{font-size:clamp(58px,7.4vw,108px);letter-spacing:-.02em}
+#title p{margin-top:14px;font-size:18px}
+.ways{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+button{font:700 14px 'DM Sans',sans-serif;border:0;cursor:pointer;color:#1f2a44}
+.ways button,#home{background:#1f2a44;color:#fbf4e4;padding:11px 16px;border-radius:4px;box-shadow:0 6px 14px #10162c45}
+#home{position:fixed;right:14px;bottom:14px;z-index:2}
+#home[hidden]{display:none}
+
+.spot{position:fixed;translate:-50% -50%;display:flex;align-items:center;gap:9px;white-space:nowrap;background:#fbf4e4;padding:8px 8px 8px 14px;border-radius:4px;box-shadow:0 6px 14px #10162c55;transition:transform .2s,background .2s}
+.spot i{width:24px;height:24px;border-radius:50%;background:#d1553b;color:#fbf4e4;display:grid;place-items:center;font:700 18px/1 'DM Sans';font-style:normal;transition:rotate .2s}
+.spot:hover{transform:translateY(-3px) rotate(-2deg)}
+.spot[aria-expanded=true]{background:#1f2a44;color:#fbf4e4}
+.spot[aria-expanded=true] i{rotate:45deg}
+.spot.sign{background:#a66e42;color:#fbf4e4;font-size:17px;padding:12px 12px 12px 18px;border:3px solid #6d4026}
+.spot.sign[aria-expanded=true]{background:#6d4026}
+:focus-visible{outline:3px solid #e8a93e;outline-offset:3px}
+
+#note{position:fixed;width:min(340px,calc(100vw - 24px));background:#fbf4e4;padding:26px 26px 24px;border-radius:6px;box-shadow:0 22px 50px #0006;z-index:3;animation:pop .25s ease}
+#note::before{content:"";position:absolute;inset:7px;border:1.5px solid #1f2a4440;border-radius:3px;pointer-events:none}
+#note[hidden]{display:none}
+@keyframes pop{from{translate:0 10px;opacity:0}}
+#note h2{font-size:28px;line-height:1.05;margin:6px 30px 12px 0}
+#note .when{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#a93d27}
+#note p+p{margin-top:8px}
+#note a{position:relative;color:inherit;font-weight:700;margin-right:14px;text-underline-offset:4px}
+#close{position:absolute;right:14px;top:14px;z-index:1;width:34px;height:34px;border-radius:50%;background:#1f2a4414;font-size:20px}
+@media (max-width:819px){#title{background:#fbf4e4;padding:20px 22px;border-radius:6px;box-shadow:0 14px 34px #10162c55}h1{font-size:52px}#title p{margin-top:8px;font-size:16px}.ways{margin-top:12px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <div id="title"><h1>Anakin<br>Kinsey</h1><p>I'm a site reliability engineer in Conway, South Carolina.</p>
+    <div class="ways"><button type="button" data-go="1.05">↑ Side projects</button><button type="button" data-go="-0.95">↓ Resume</button></div>
+  </div>
+  <div id="spots"></div>
+</main>
+<button id="home" type="button" data-go="0" hidden>Back to ground</button>
+<aside id="note" hidden aria-live="polite"></aside>
+<div id="track"></div>
+
+<script>
+const cv = document.getElementById('sky'), g = cv.getContext('2d');
+const note = document.getElementById('note'), title = document.getElementById('title'), home = document.getElementById('home');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const face = new Image(); face.src = 'me.jpg';
+// heights are in screens: above 0 is sky, below 0 is underground
+const SKY = 3.05, MINE = 3.6, GROUND = .17;
+let W, H, U, narrow, cam = 0, open = null;
+
+const INK = '#1f2a44', CREAM = '#fbf4e4', RUST = '#d1553b', GOLD = '#e8a93e', PINK = '#e99a86', TEAL = '#2f6f73', SAGE = '#88a777';
+
+const THINGS = [
+  {label:'About me', rider:true, alt:0, when:'Hi', name:'I’m Anakin', text:['I’m a site reliability engineer. I mostly work in Go and Terraform on AWS, and I’ve also used Kubernetes, TypeScript and React.']},
+  // up: side projects
+  {label:'PulseDeck', alt:1.5, x:.74, nx:.7, lantern:RUST, when:'Side project', name:'PulseDeck', lift:-66, text:['Shows the heart rates of everyone in a gym class live on a TV. It has an iPhone app for running the class.'], links:[['App Store','https://apps.apple.com/app/id6800533872']]},
+  {label:'Chess Coach', alt:1.95, x:.26, nx:.3, lantern:TEAL, when:'Side project', name:'Chess Coach', lift:-66, text:['Watches for finished chess.com games and reviews each one move by move, with short notes on what decided it.']},
+  {label:'Run Mix', alt:2.4, x:.73, nx:.7, lantern:GOLD, when:'Side project', name:'Run Mix', lift:-66, text:['Getting Spotify music onto a Garmin watch is a pain. This rotates the songs in your playlists so the watch stays fresh.']},
+  {label:'Run Coach', alt:2.85, x:.28, nx:.3, lantern:PINK, when:'Side project', name:'Run Coach', lift:-66, text:['Saves my Garmin training and recovery data every night so I can ask questions about it.']},
+  {label:'Say hello', alt:GROUND, lift:56, x:.34, nx:.27, sign:true, when:'Contact', name:'Say hello', text:['Email is the best way to reach me.'], links:[['Email','mailto:anakinkinsey.hcs@gmail.com'],['GitHub','https://github.com/anakinkinsey'],['LinkedIn','https://www.linkedin.com/in/anakin-kinsey-483958162/']]},
+  // down: resume, newest first
+  {label:'Senior SRE · 2023–25', alt:-.45, x:.24, nx:.33, gem:PINK, when:'2023 – 2025', name:'Senior Site Reliability Engineer, Xero', text:['I was incident commander for large incidents across teams.','I led an internal tool migration and trained teams in the US and UK on SLOs and incidents.']},
+  {label:'SRE · 2020–23', alt:-1.35, x:.76, nx:.33, gem:GOLD, when:'2020 – 2023', name:'Site Reliability Engineer, Xero', text:['I built AWS resource tagging with Lambda, SQS and SNS in Go and Terraform, and a React page for infrastructure information.','I also got my AWS Solutions Architect Associate in 2021.']},
+  {label:'Intern · 2019', alt:-2.25, x:.24, nx:.33, gem:'#6fc2c0', when:'May – Aug 2019', name:'Site Reliability Intern, Xero', text:['I learned serverless on AWS and built a system that renews AWS certificates automatically.']},
+  {label:'School · 2016–19', alt:-3.1, x:.76, nx:.33, gem:'#b49be0', when:'2016 – 2019', name:'Coastal Carolina University', text:['BS in Computer Science. I also tutored other CS students in Java, Python, operating systems and Linux.']},
+  {label:'Resume PDF', alt:-3.47, x:.24, nx:.33, chest:true, when:'The whole thing', name:'My resume', text:['Everything on one page.'], links:[['Open the PDF','../app/static/files/resume.pdf']]}
+];
+const MOON = {alt:3.55, x:.68, nx:.5};
+const px = t => W * (narrow ? t.nx : t.x);
+const py = alt => H * (1 - alt + cam);
+const shaftW = () => narrow ? W * .27 : Math.min(240, W * .2);
+const shaftX = () => narrow ? W * .81 : W / 2;
+
+// ---------- scrolling: the page opens at ground level ----------
+const goTo = (c, smooth) => scrollTo({top: (SKY - c) * U, behavior: smooth && !still ? 'smooth' : 'auto'});
+const wanted = () => Math.max(-MINE, Math.min(SKY, SKY - scrollY / U));
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.stopPropagation(); shut(); goTo(+b.dataset.go, true); });
+
+// ---------- tags and notes ----------
+THINGS.forEach(t => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = t.sign ? 'spot sign' : 'spot';
+  b.setAttribute('aria-expanded', 'false');
+  b.innerHTML = `${t.label}<i aria-hidden="true">+</i>`;
+  b.onclick = e => { e.stopPropagation(); open === t ? shut() : show(t); };
+  b.onfocus = () => { if (!t.rider && b.matches(':focus-visible')) goTo(t.sign ? 0 : Math.max(-MINE, Math.min(SKY, t.alt - .5))); };
+  document.getElementById('spots').append(b);
+  t.el = b;
+});
+function show(t) {
+  shut();
+  open = t;
+  t.el.setAttribute('aria-expanded', 'true');
+  note.innerHTML = `<button id="close" type="button" aria-label="Close">×</button><p class="when">${t.when}</p><h2>${t.name}</h2>`
+    + t.text.map(p => `<p>${p}</p>`).join('')
+    + (t.links ? `<p>${t.links.map(([n, u]) => `<a href="${u}">${n}</a>`).join('')}</p>` : '');
+  note.hidden = false;
+  document.getElementById('close').onclick = shut;
+  place();
+}
+function shut() { if (open) open.el.setAttribute('aria-expanded', 'false'); open = null; if (note) note.hidden = true; }
+note.onclick = e => e.stopPropagation();
+addEventListener('click', shut);
+addEventListener('keydown', e => e.key === 'Escape' && shut());
+function place() {
+  if (!open) return;
+  const x = open.sx, y = open.sy, w = note.offsetWidth, h = note.offsetHeight, half = open.el.offsetWidth / 2 + 16;
+  if (y < -40 || y > H + 40) return shut();
+  const left = narrow ? (W - w) / 2 : (x + half + w < W - 12 ? x + half : x - half - w);
+  const top = narrow ? (y > H * .5 ? y - h - 30 : y + 30) : y - h / 2;
+  note.style.left = Math.max(12, Math.min(W - w - 12, left)) + 'px';
+  note.style.top = Math.max(12, Math.min(H - h - 12, top)) + 'px';
+}
+
+// ---------- cut paper ----------
+const rand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = v => Math.max(0, Math.min(1, v));
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(lerp(v, y[i], t)).toString(16).padStart(2, '0')).join(''); };
+function paper(fill, lift = 1) {
+  g.save();
+  g.shadowColor = 'rgba(20,14,30,.32)'; g.shadowBlur = 16 * lift; g.shadowOffsetY = 5 * lift; g.shadowOffsetX = 3 * lift;
+  g.fillStyle = fill; g.fill();
+  g.restore();
+}
+function poly(points) { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); };
+const box = (x, y, w, h, r, col, lift) => { g.beginPath(); g.roundRect(x, y, w, h, r); lift === 0 ? (g.fillStyle = col, g.fill()) : paper(col, lift); };
+function wave(y, amp, freq, phase) {
+  g.beginPath(); g.moveTo(-40, H * 9);
+  for (let x = -40; x <= W + 40; x += 16) g.lineTo(x, y + Math.sin(x / W * freq + phase) * amp + Math.sin(x / W * freq * 2.7 + phase) * amp * .3);
+  g.lineTo(W + 40, H * 9); g.closePath();
+}
+function cloud(x, y, w, col) {
+  const u = w / 10;
+  g.beginPath(); g.moveTo(x - 5 * u, y);
+  g.arc(x - 3.5 * u, y, 1.5 * u, Math.PI, Math.PI * 1.65);
+  g.arc(x - 1.2 * u, y - 1.1 * u, 2 * u, Math.PI * 1.05, Math.PI * 1.75);
+  g.arc(x + 1.6 * u, y - .8 * u, 1.8 * u, Math.PI * 1.25, Math.PI * 1.95);
+  g.arc(x + 3.6 * u, y, 1.4 * u, Math.PI * 1.35, Math.PI * 2);
+  g.closePath(); paper(col, .8);
+}
+function tree(x, base, h, col) {
+  poly([[x - h * .3, base], [x, base - h], [x + h * .3, base]]); g.fillStyle = col; g.fill();
+  poly([[x, base - h], [x + h * .3, base], [x, base]]); g.fillStyle = 'rgba(15,20,45,.22)'; g.fill();
+}
+function stitch(way, col) {
+  g.setLineDash([10, 10]); g.lineCap = 'round'; g.lineWidth = 3.5; g.strokeStyle = col;
+  g.beginPath(); g.moveTo(...way[0]);
+  for (let i = 1; i < way.length; i++) { const [x1, y1] = way[i - 1], [x2, y2] = way[i]; g.bezierCurveTo(x1, (y1 + y2) / 2, x2, (y1 + y2) / 2, x2, y2); }
+  g.stroke(); g.setLineDash([]);
+}
+
+const SKIES = [[0,'#f3dfc1','#f6e7cc','#fbf0da'],[1,'#a9cbc9','#bcd6cf','#d5e4d6'],[1.7,'#d98a83','#e6a08a','#f0bb97'],[2.35,'#4d4a7c','#615785','#7d6590'],[3.05,'#18203c','#1f294a','#29345a']];
+function skyAt(c) {
+  let i = 0; while (i < SKIES.length - 2 && c > SKIES[i + 1][0]) i++;
+  const a = SKIES[i], b = SKIES[i + 1], t = clamp((c - a[0]) / (b[0] - a[0]));
+  return [1, 2, 3].map(k => mix(a[k], b[k], t));
+}
+const starField = (() => { const r = rand(1234); return Array.from({length: 120}, () => [r(), r(), r(), r() * 7]); })();
+const grain = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 220;
+  const x = c.getContext('2d'), r = rand(7), d = x.createImageData(220, 220);
+  for (let i = 0; i < d.data.length; i += 4) { const v = r() > .5 ? 255 : 40; d.data.set([v, v, v, r() * 22], i); }
+  x.putImageData(d, 0, 0);
+  return c;
+})();
+
+// ---------- above ground ----------
+function sky(t) {
+  const night = clamp((cam - 2) / .9);
+  const [outer, midTone, inner] = skyAt(cam);
+  g.fillStyle = outer; g.fillRect(0, 0, W, H);
+  const sx = W * .86, sy = H * (.17 + Math.max(0, cam) * .4), unit = Math.min(W, H);
+  if (cam < 2.4) {
+    [[.62, midTone], [.38, inner]].forEach(([r, col]) => { disc(sx, sy, unit * r); g.fillStyle = col; g.fill(); });
+    disc(sx, sy, unit * .085); paper(GOLD);
+  }
+  if (night) starField.forEach(([x, y, r, p]) => {
+    g.globalAlpha = night; g.fillStyle = CREAM;
+    const X = x * W, Y = (y * H + cam * 40) % H, k = (2 + r * 5) * (.8 + .2 * Math.sin(t * 1.5 + p));
+    if (r > .75) poly([[X, Y - k], [X + k * .25, Y - k * .25], [X + k, Y], [X + k * .25, Y + k * .25], [X, Y + k], [X - k * .25, Y + k * .25], [X - k, Y], [X - k * .25, Y - k * .25]]);
+    else disc(X, Y, 1 + r);
+    g.fill(); g.globalAlpha = 1;
+  });
+
+  const mr = Math.min(W * .31, H * .22), my = py(MOON.alt), mx = px(MOON);
+  if (my > -mr * 2) {
+    g.fillStyle = 'rgba(251,244,228,.07)'; [1.9, 1.45].forEach(k => { disc(mx, my, mr * k); g.fill(); });
+    disc(mx, my, mr); paper(CREAM, 2);
+    g.fillStyle = '#eadfc4'; [[-.55,-.4,.14], [.48,.48,.19], [.6,-.42,.08], [-.42,.6,.1]].forEach(([dx, dy, r]) => { disc(mx + dx * mr, my + dy * mr, r * mr); g.fill(); });
+  }
+
+  const q = rand(5), tint = mix(mix(CREAM, outer, .18), '#3b4570', night);
+  for (let i = 0; i < 12; i++) {
+    const alt = .75 + i * .25, y = H * (1 - alt * .6 - .1 + cam * .6), x = ((q() + t * .002 * (1 + i % 3)) % 1.4 - .2) * W, w = 120 + q() * 170;
+    if (y > -120 && y < H + 120) cloud(x, y, w, tint);
+  }
+
+  const lanterns = THINGS.filter(o => o.lantern);
+  stitch([[W * .5, py(1.1)], ...lanterns.map(o => [px(o), py(o.alt)]), [mx, my]], 'rgba(251,244,228,.7)');
+  lanterns.forEach((o, n) => { const y = py(o.alt) - 8; if (y > -200 && y < H + 200) lantern(px(o), y, Math.min(58, H * .07), o.lantern, t, n); });
+}
+function lantern(x, y, s, col, t, n) {
+  x += Math.sin(t * .8 + n) * 5; y += Math.sin(t * 1.1 + n * 2) * 4;
+  g.save(); g.translate(x, y); g.scale(s / 60, s / 60);
+  g.fillStyle = 'rgba(255,224,160,.16)'; [112, 88].forEach(r => { disc(0, -4, r); g.fill(); });
+  const body = () => { g.beginPath(); g.moveTo(-30, 52); g.bezierCurveTo(-72, 20, -62, -62, 0, -62); g.bezierCurveTo(62, -62, 72, 20, 30, 52); g.closePath(); };
+  body(); paper(col);
+  g.save(); body(); g.clip();
+  g.fillStyle = 'rgba(251,244,228,.85)'; g.beginPath(); g.ellipse(0, -4, 20, 66, 0, 0, 7); g.fill();
+  g.fillStyle = col; g.beginPath(); g.ellipse(0, -4, 7, 66, 0, 0, 7); g.fill();
+  g.restore();
+  g.fillStyle = INK; g.fillRect(-31, 50, 62, 8);
+  disc(0, 66, 6); g.fillStyle = GOLD; g.fill();
+  g.restore();
+}
+function land() {
+  const gy = py(GROUND);
+  if (gy < 0) return;
+  [[.5, .17, '#d9a78f', .45, 21], [.62, .13, '#a9a98c', .7, 5]].forEach(([at, amp, col, speed, seed]) => {
+    const y = H * (at + cam * speed), r = rand(seed), base = Math.min(gy, y + H);
+    if (y - H * amp > H) return;
+    const pts = [[-20, y]];
+    for (let i = 1; i <= 7; i++) pts.push([W * i / 7, y - (i % 2 ? H * amp * (.55 + r() * .6) : H * amp * .1 * r())]);
+    poly([...pts, [W + 20, y], [W + 20, base], [-20, base]]); paper(col, 1.2);
+  });
+  wave(gy - H * .07, H * .018, 6, 1); paper(SAGE, 1.4);
+  wave(gy - H * .025, H * .01, 8, 3); paper('#5f8d6a', 1.4);
+  const r = rand(61);
+  for (let i = 0; i < 24; i++) {
+    const left = r() < .5, x = W * (left ? r() * .3 : .7 + r() * .3);
+    tree(x, gy + 2 - r() * H * .03, 22 + r() * 46, ['#24544a', '#2f6657', '#1d4540'][i % 3]);
+  }
+}
+
+// ---------- underground ----------
+function underground(t) {
+  const gy = py(GROUND);
+  if (gy > H) return;
+  // layers of earth, darker the deeper you go
+  [[GROUND, '#a4673f'], [-.2, '#8c5238'], [-.95, '#714234'], [-1.8, '#563749'], [-2.65, '#3d3049'], [-3.45, '#2b2540']].forEach(([alt, col], i) => {
+    const y = py(alt);
+    if (y > H + 60) return;
+    wave(y, i ? H * .025 : 2, 7 + i, i * 2); paper(col, 1.5);
+  });
+  g.fillStyle = '#5f8d6a'; g.fillRect(0, gy - 3, W, 10);
+  // pebbles and bones of the mountain
+  const r = rand(99);
+  for (let i = 0; i < 130; i++) {
+    const alt = -r() * 4, x = r() * W, y = py(alt), k = 4 + r() * 13;
+    if (y > Math.max(-20, gy + 20) && y < H + 20) { poly([[x - k, y], [x - k * .3, y - k * .7], [x + k * .8, y - k * .4], [x + k, y + k * .3], [x, y + k * .7]]); g.fillStyle = i % 3 ? 'rgba(20,10,30,.2)' : 'rgba(251,244,228,.13)'; g.fill(); }
+  }
+
+  const sw = shaftW(), left = shaftX() - sw / 2, right = shaftX() + sw / 2, bottom = py(-3.75);
+  // a chamber off the shaft for each part of the resume
+  THINGS.filter(o => o.gem || o.chest).forEach((o, n) => {
+    const x = px(o), y = py(o.alt), h = o.chest ? H * .17 : H * .38;
+    if (y < -h || y > H + h) return;
+    const onLeft = x < shaftX(), far = onLeft ? Math.max(8, x - W * (narrow ? .31 : .17)) : Math.min(W - 8, x + W * .17);
+    const x0 = onLeft ? far : right - 6, x1 = onLeft ? left + 6 : far;
+    box(x0, y - h * .5, x1 - x0, h, onLeft ? [60, 0, 0, 18] : [0, 60, 18, 0], '#1d1830', 1.6);
+    // lamp light
+    g.fillStyle = 'rgba(255,196,100,.1)'; [h * .46, h * .3].forEach(k => { disc(x, y - h * .12, Math.min(k, (x1 - x0) / 2)); g.fill(); });
+    const floor = y + h * .5;
+    box(x0, floor - 9, x1 - x0, 9, 0, '#7a4a2e', 0);
+    if (o.chest) return chest(x, floor - 9);
+    lamp(x, y - h * .5, h * .1, t + n);
+    cart(x, floor - 9, o.gem);
+    crystals(onLeft ? x0 + 26 : x1 - 26, floor - 9, o.gem);
+  });
+
+  // the shaft, with timber frames and guide rails
+  const top = Math.max(-20, gy);
+  g.beginPath(); g.rect(left, top, sw, Math.max(0, Math.min(H + 20, bottom) - top)); paper('#171329', 1.4);
+  g.fillStyle = '#8a5a36';
+  g.fillRect(left, top, 9, Math.max(0, bottom - top)); g.fillRect(right - 9, top, 9, Math.max(0, bottom - top));
+  for (let alt = GROUND - .12; alt > -3.75; alt -= .3) {
+    const y = py(alt);
+    if (y > -20 && y < H + 20 && y > gy) box(left - 7, y, sw + 14, 10, 3, '#a66e42', .5);
+  }
+}
+function lamp(x, y, drop, t) {
+  const sway = Math.sin(t * 1.3) * 3;
+  g.strokeStyle = CREAM; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + sway, y + drop); g.stroke();
+  disc(x + sway, y + drop + 9, 17); g.fillStyle = 'rgba(255,214,120,.25)'; g.fill();
+  disc(x + sway, y + drop + 9, 8); g.fillStyle = '#ffd77a'; g.fill();
+  box(x + sway - 8, y + drop - 3, 16, 7, 2, INK, 0);
+}
+function cart(x, floor, col) {
+  g.save(); g.translate(x, floor);
+  [[-22, -34], [0, -42], [20, -33]].forEach(([dx, dy]) => { poly([[dx - 13, dy + 8], [dx, dy - 10], [dx + 13, dy + 8], [dx, dy + 16]]); paper(col, .6); });
+  poly([[-42, -34], [42, -34], [30, -9], [-30, -9]]); paper('#8d93a8', .8);
+  g.fillStyle = INK; [-20, 20].forEach(dx => { disc(dx, -7, 7); g.fill(); });
+  g.restore();
+}
+function crystals(x, floor, col) {
+  [[-13, 28], [0, 46], [13, 22]].forEach(([dx, h]) => {
+    poly([[x + dx - 7, floor], [x + dx - 7, floor - h * .7], [x + dx, floor - h], [x + dx + 7, floor - h * .7], [x + dx + 7, floor]]); paper(col, .5);
+    poly([[x + dx, floor - h], [x + dx + 7, floor - h * .7], [x + dx + 7, floor], [x + dx, floor]]); g.fillStyle = 'rgba(20,14,40,.22)'; g.fill();
+  });
+}
+function chest(x, floor) {
+  g.save(); g.translate(x, floor);
+  box(-34, -28, 68, 28, 4, '#a66e42', 1);
+  g.beginPath(); g.moveTo(-34, -28); g.bezierCurveTo(-30, -52, 30, -52, 34, -28); g.closePath(); paper('#8a5a36');
+  box(-6, -36, 12, 18, 3, GOLD, .4);
+  g.restore();
+}
+function signpost() {
+  const o = THINGS.find(t => t.sign), x = px(o), gy = py(GROUND);
+  if (gy < 0 || gy > H + 100) return;
+  box(x - 6, gy - 52, 12, 62, 2, '#6d4026', .6);
+}
+function headframe() {
+  const gy = py(GROUND);
+  if (gy < 0 || gy > H + 200) return;
+  const sw = shaftW(), x = shaftX(), h = H * .2;
+  g.strokeStyle = '#6d4026'; g.lineWidth = 10; g.lineCap = 'butt';
+  g.beginPath(); g.moveTo(x - sw / 2 - 14, gy); g.lineTo(x - sw * .2, gy - h); g.lineTo(x + sw * .2, gy - h); g.lineTo(x + sw / 2 + 14, gy); g.moveTo(x - sw * .38, gy - h * .42); g.lineTo(x + sw * .38, gy - h * .42); g.stroke();
+  disc(x, gy - h, 17); paper(INK, .6); disc(x, gy - h, 6); g.fillStyle = GOLD; g.fill();
+  box(x - sw * .36, gy - h - 46, sw * .72, 26, 3, RUST);
+  g.fillStyle = CREAM; g.font = "700 13px 'DM Sans', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RESUME ↓', x, gy - h - 32);
+}
+
+// ---------- the rider: a balloon above ground, a lift below ----------
+function rider(r) {
+  if (face.complete && face.naturalWidth) {
+    disc(0, r, 33); paper(CREAM);
+    g.save(); disc(0, r, 29); g.clip(); g.drawImage(face, -32, r - 32, 64, 64); g.restore();
+  }
+}
+function balloon(x, y, s, t) {
+  g.save(); g.translate(x, y); g.rotate(Math.sin(t * .9) * .025); g.scale(s / 100, s / 100);
+  const envelope = () => { g.beginPath(); g.moveTo(-24, 62); g.bezierCurveTo(-38, 34, -100, 4, -100, -52); g.bezierCurveTo(-100, -112, -55, -148, 0, -148); g.bezierCurveTo(55, -148, 100, -112, 100, -52); g.bezierCurveTo(100, 4, 38, 34, 24, 62); g.closePath(); };
+  envelope(); paper(RUST, 2.2);
+  g.save(); envelope(); g.clip();
+  [[68, CREAM], [36, GOLD]].forEach(([k, col]) => { g.beginPath(); g.moveTo(0, -150); g.bezierCurveTo(k * 1.33, -146, k * 1.33, -8, k * .24, 66); g.lineTo(-k * .24, 66); g.bezierCurveTo(-k * 1.33, -8, -k * 1.33, -146, 0, -150); g.fillStyle = col; g.fill(); });
+  g.fillStyle = INK; g.fillRect(-110, -42, 220, 17);
+  g.fillStyle = CREAM; for (let i = -96; i <= 96; i += 24) { poly([[i - 6, -33.5], [i, -40], [i + 6, -33.5], [i, -27]]); g.fill(); }
+  g.fillStyle = 'rgba(31,42,68,.16)'; g.fillRect(0, -160, 120, 240);
+  g.restore();
+  g.strokeStyle = INK; g.lineWidth = 2;
+  [[-24, -36], [-9, -16], [9, 16], [24, 36]].forEach(([a, b]) => { g.beginPath(); g.moveTo(a, 62); g.lineTo(b, 138); g.stroke(); });
+  rider(112);
+  box(-40, 134, 80, 40, [3, 3, 14, 14], '#a86a3d');
+  box(-45, 131, 90, 9, 4, '#5f3a26', .5);
+  g.restore();
+}
+function liftCage(x, y, k) {
+  g.strokeStyle = '#c9c4d6'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, Math.max(-10, py(GROUND) - H * .2)); g.lineTo(x, y - 66 * k); g.stroke();
+  g.save(); g.translate(x, y); g.scale(k, k);
+  box(-48, -52, 96, 108, 5, '#3a3358');
+  rider(-6);
+  // hard hat
+  g.beginPath(); g.arc(0, -24, 27, Math.PI, 0); g.closePath(); paper(GOLD, .5); box(-34, -26, 68, 7, 3, GOLD, .4);
+  disc(0, -38, 6); g.fillStyle = CREAM; g.fill();
+  g.fillStyle = '#d0a15a'; [-48, 42].forEach(dx => g.fillRect(dx, -52, 6, 108));
+  box(-56, -66, 112, 16, 4, RUST, .6);
+  box(-52, 44, 104, 16, 3, '#a66e42', .6);
+  g.restore();
+}
+
+// ---------- draw ----------
+function frame(ms) {
+  const t = still ? 0 : ms / 1000;
+  cam += (wanted() - cam) * (still ? 1 : .12);
+
+  sky(t);
+  land();
+  headframe();
+  underground(t);
+  signpost();
+
+  // the balloon lands in the shaft and becomes the lift as you go down
+  const down = clamp(-cam / .45), e = down * down * (3 - 2 * down);
+  const s = Math.min(narrow ? W * .15 : W * .075, H * (narrow ? .07 : .12));
+  const wide = narrow ? .3 : .74, top = clamp((cam - 2.4) / .65), mouth = shaftX() / W;
+  const across = cam >= 0 ? lerp(lerp(wide, .5, clamp(cam / .9)), narrow ? .5 : .28, top) : lerp(wide, mouth, e);
+  const bx = W * across + Math.sin(t * .6) * 6 * (1 - e), by = H * (narrow ? lerp(lerp(.525, .45, clamp(Math.abs(cam) / .5)), .2, top) : .45) + Math.sin(t * 1.3) * 6 * (1 - e);
+  if (e < 1) { g.globalAlpha = 1 - e; balloon(bx, by, s, t); g.globalAlpha = 1; }
+  const k = Math.min(1, shaftW() / 130);
+  if (e > 0) { g.globalAlpha = e; liftCage(bx, by, k); g.globalAlpha = 1; }
+
+  g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
+
+  title.style.left = narrow ? '50%' : Math.max(200, W * .22) + 'px';
+  title.style.top = py(narrow ? .78 : .6) + 'px';
+  title.style.opacity = clamp(1 - Math.abs(cam) * 2.5);
+  title.style.visibility = Math.abs(cam) < .4 ? 'visible' : 'hidden';
+  home.hidden = Math.abs(cam) < .5;
+  THINGS.forEach(o => {
+    o.sx = o.rider ? bx : px(o);
+    const y = o.sy = o.rider ? by + lerp(s * 2.1, 84 * k, e)
+      : py(o.alt) - (o.lift || 0) - (o.gem ? H * .02 : 0) - (o.chest ? -H * .0 : 0);
+    o.el.style.left = o.sx + 'px'; o.el.style.top = y + 'px';
+    o.el.style.visibility = y > 14 && y < H + 20 ? 'visible' : 'hidden';
+  });
+  place();
+  if (!still) requestAnimationFrame(frame);
+}
+
+function size() {
+  const d = Math.min(devicePixelRatio || 1, 2), width = document.documentElement.clientWidth;
+  const turned = width !== W;
+  const here = U ? wanted() : 0;
+  W = width; H = innerHeight; narrow = W < 820;
+  cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  // keep the scroll unit steady when a phone's address bar slides in and out
+  if (turned) { U = H; document.getElementById('track').style.height = (SKY + MINE + 1) * U + 'px'; goTo(here); cam = here; }
+  if (still) frame(0);
+}
+history.scrollRestoration = 'manual';
+addEventListener('resize', size);
+if (still) addEventListener('scroll', () => frame(0), {passive: true});
+face.onload = () => still && frame(0);
+size();
+if (!still) requestAnimationFrame(frame);
+</script>
+</body>
+</html>

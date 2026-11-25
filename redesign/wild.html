@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wilder looks, 11–20</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Monoton&family=Playfair+Display:wght@900&family=Luckiest+Guy&family=Abril+Fatface&family=Rubik+Mono+One&family=Fredoka:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#101012;color:#eee;font:16px/1.4 system-ui,sans-serif;padding:32px 20px 60px}
+h1,body>p{max-width:1500px;margin:0 auto 8px}
+h1{font-size:24px}body>p{color:#999;margin-bottom:26px}body a{color:#9fd0ff}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:30px;max-width:1500px;margin:0 auto}
+figcaption{display:flex;justify-content:space-between;margin-bottom:10px;font-weight:600}
+figcaption button{font:inherit;font-size:13px;background:#2c2c31;color:#eee;border:0;border-radius:8px;padding:5px 12px;cursor:pointer}
+.s{position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:12px;container-type:inline-size}
+.s *{position:absolute;white-space:nowrap}
+.s br,.s .in{position:static}
+.mid{left:0;right:0;text-align:center}
+figure:fullscreen{background:#101012;display:flex;flex-direction:column;justify-content:center;padding:16px}
+figure:fullscreen .s{width:min(100%,150vh);margin:0 auto}
+
+.a{background:linear-gradient(#35c4e8,#043a6b);font-family:Fredoka;color:#fff}
+.fish{animation:swim 11s linear infinite;font-size:2.4cqw;font-weight:700;padding:1.8cqw 4cqw;border-radius:50%;color:#222}
+.fish::before{content:"";position:absolute;right:-4cqw;top:0;bottom:0;width:6cqw;background:inherit;clip-path:polygon(0 50%,100% 0,100% 100%)}
+.fish::after{content:"";position:absolute;left:1.5cqw;top:35%;width:1.1cqw;height:1.1cqw;border-radius:50%;background:#111}
+@keyframes swim{from{translate:100cqw 0}to{translate:-45cqw 0}}
+.bubble{bottom:-5cqw;width:2cqw;height:2cqw;border:.3cqw solid #fff8;border-radius:50%;animation:rise 6s linear infinite}
+@keyframes rise{to{translate:0 -70cqw}}
+
+.b{background:radial-gradient(circle,#1b1146,#04030c);color:#fff;font-family:Bungee}
+.planet{left:38cqw;top:19cqw;width:24cqw;height:24cqw;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffd08a,#e4572e 55%,#5b1a3a);box-shadow:0 0 8cqw #e4572e88}
+.orbit{left:50cqw;top:31cqw;width:0;height:0;animation:spin 14s linear infinite}
+.moon{translate:-50% -50%;font-size:1.8cqw;background:#9ff;color:#113;border-radius:9cqw;padding:.8cqw 1.6cqw}
+@keyframes spin{to{rotate:1turn}}
+
+.c{background:#c9b79c;color:#111}
+.c .l{font-size:10cqw;padding:0 1.4cqw;line-height:1.25;box-shadow:.4cqw .6cqw 1cqw #0005}
+
+.d{background:linear-gradient(#1a0536,#6b1a7a 45%,#ff5e8a 62%,#12022b 62%);font-family:Monoton;color:#fff}
+.sun{left:35cqw;top:9cqw;width:30cqw;height:30cqw;border-radius:50%;background:linear-gradient(#ffe45e,#ff3d81);-webkit-mask:repeating-linear-gradient(#000 0 2.4cqw,#0000 2.4cqw 3cqw)}
+.floor{left:-50%;right:-50%;top:62%;height:60%;transform:perspective(30cqw) rotateX(62deg);transform-origin:top;background:linear-gradient(#0000 90%,#39e6ff 0) 0 0/100% 5cqw,linear-gradient(90deg,#0000 94%,#39e6ff 0) 0 0/8cqw 100%;animation:run 1s linear infinite}
+@keyframes run{to{background-position:0 5cqw,0 0}}
+
+.e{background:#f1ead9;color:#171512;font-family:'Playfair Display',serif}
+.col{top:36cqw;width:27cqw;height:24cqw;background:repeating-linear-gradient(#17151266 0 .5cqw,#0000 .5cqw 1.8cqw)}
+
+.f{background:#ffd400;color:#d6001c;font-family:'Luckiest Guy'}
+.rays{left:-30%;top:-60%;width:160%;aspect-ratio:1;background:repeating-conic-gradient(#ffb800 0 8deg,#0000 8deg 16deg);animation:spin 40s linear infinite}
+.o{width:8cqw;height:8cqw;border-radius:50%;border:2.4cqw solid #c67a25;animation:bob 1.6s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 -3cqw;rotate:40deg}}
+
+.g{background:#111;perspective:90cqw;font-family:'Rubik Mono One';color:#c8ff2e}
+.ring{left:50cqw;top:25cqw;width:0;height:0;transform-style:preserve-3d;animation:turn 12s linear infinite}
+.ring span{font-size:8cqw;left:-3.5cqw;width:7cqw;text-align:center;backface-visibility:visible}
+@keyframes turn{from{transform:rotateX(-12deg) rotateY(0)}to{transform:rotateX(-12deg) rotateY(-360deg)}}
+
+.h{background:radial-gradient(circle,#33334d,#0b0b12);font-family:Fredoka;color:#111;perspective:100cqw}
+.holo{left:33cqw;top:4cqw;width:34cqw;height:54cqw;border-radius:2.5cqw;border:1cqw solid #f5d76e;background:linear-gradient(var(--a,115deg),#ff9ec4,#ffe66d,#8affc1,#7cc7ff,#c9a7ff);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,-12deg));transition:transform .15s}
+
+.i{background:#b9f2d0;font-family:'Abril Fatface';color:#183a2a}
+.monster{left:26cqw;bottom:-14cqw;width:48cqw;height:48cqw;background:#7b5cff;border-radius:48% 52% 30% 30%/60% 60% 30% 30%;animation:breathe 2.4s ease-in-out infinite alternate}
+@keyframes breathe{to{scale:1.04 .96}}
+.eye{top:12cqw;width:12cqw;height:12cqw;border-radius:50%;background:#fff}
+.eye b{left:3.5cqw;top:3.5cqw;width:5cqw;height:5cqw;border-radius:50%;background:#111}
+
+.j{background:#030303;color:#fff;font-family:'Bungee Shade';cursor:none}
+.secret{inset:0;background:linear-gradient(135deg,#2a0f4f,#0f3d4f);-webkit-mask:radial-gradient(circle 14cqw at var(--x,50%) var(--y,45%),#000 70%,#0000);mask:radial-gradient(circle 14cqw at var(--x,50%) var(--y,45%),#000 70%,#0000)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<h1>Wilder: looks 11–20</h1>
+<p>Move your mouse over 18, 19 and 20. <a href="options.html">See looks 1–10</a></p>
+<main class="list">
+
+<figure><figcaption>11 · Aquarium <button>Full screen</button></figcaption><div class="s a">
+  <div class="mid" style="top:4cqw;font-size:8cqw;font-weight:700">Anakin Kinsey</div>
+  <div class="fish" style="top:20cqw;background:#ff8a5c">PulseDeck</div><div class="fish" style="top:31cqw;background:#ffe45e;animation-delay:-3s;animation-duration:14s">Chess Coach</div><div class="fish" style="top:43cqw;background:#ff9ec4;animation-delay:-6s">Run Mix</div><div class="fish" style="top:52cqw;background:#8affc1;animation-delay:-9s;animation-duration:17s">Run Coach</div>
+  <i class="bubble" style="left:12cqw"></i><i class="bubble" style="left:48cqw;animation-delay:-2s"></i><i class="bubble" style="left:84cqw;animation-delay:-4s"></i>
+</div></figure>
+
+<figure><figcaption>12 · Planet Anakin <button>Full screen</button></figcaption><div class="s b">
+  <div class="mid" style="top:3cqw;font-size:5cqw">PLANET ANAKIN</div><i class="planet"></i>
+  <div class="orbit"><div class="moon" style="left:20cqw">PulseDeck</div><div class="moon" style="left:-20cqw">Run Mix</div></div>
+  <div class="orbit" style="animation-duration:23s;animation-direction:reverse"><div class="moon" style="top:24cqw">Chess Coach</div><div class="moon" style="top:-22cqw">Run Coach</div></div>
+</div></figure>
+
+<figure><figcaption>13 · Ransom note <button>Full screen</button></figcaption><div class="s c">
+  <div style="left:11cqw;top:12cqw;display:flex;gap:1cqw;position:absolute">
+    <span class="in l" style="background:#fff;font-family:Abril Fatface;rotate:-7deg">A</span><span class="in l" style="background:#111;color:#fff;font-family:Bungee;rotate:5deg">N</span><span class="in l" style="background:#e63946;color:#fff;font-family:Playfair Display;rotate:-3deg">A</span><span class="in l" style="background:#ffd166;font-family:Rubik Mono One;rotate:8deg">K</span><span class="in l" style="background:#fff;font-family:Luckiest Guy;rotate:-5deg">I</span><span class="in l" style="background:#457b9d;color:#fff;font-family:Monoton;rotate:3deg">N</span>
+  </div>
+  <div style="left:14cqw;top:29cqw;display:flex;gap:1cqw">
+    <span class="in l" style="background:#111;color:#ffd166;font-family:Monoton;rotate:6deg">K</span><span class="in l" style="background:#fff;font-family:Bungee;rotate:-8deg">I</span><span class="in l" style="background:#2a9d8f;color:#fff;font-family:Abril Fatface;rotate:4deg">N</span><span class="in l" style="background:#fff;color:#e63946;font-family:Rubik Mono One;rotate:-4deg">S</span><span class="in l" style="background:#f4a261;font-family:Playfair Display;rotate:7deg">E</span><span class="in l" style="background:#111;color:#fff;font-family:Luckiest Guy;rotate:-6deg">Y</span>
+  </div>
+  <div style="left:30cqw;bottom:6cqw;font:700 2.8cqw Courier,monospace;background:#fff;padding:1cqw 2cqw;rotate:-2deg">we have your uptime.</div>
+</div></figure>
+
+<figure><figcaption>14 · Synthwave <button>Full screen</button></figcaption><div class="s d">
+  <i class="sun"></i><i class="floor"></i>
+  <div class="mid" style="top:22cqw;font-size:9cqw;text-shadow:0 0 2cqw #39e6ff">ANAKIN KINSEY</div>
+</div></figure>
+
+<figure><figcaption>15 · Front page news <button>Full screen</button></figcaption><div class="s e">
+  <div class="mid" style="top:2cqw;font-size:6cqw">The Daily Anakin</div>
+  <i style="left:4cqw;right:4cqw;top:11cqw;height:1cqw;border-block:.25cqw solid #171512"></i>
+  <div class="mid" style="top:14cqw;font-size:7cqw;line-height:1.05">LOCAL ENGINEER REFUSES<br>TO LET SERVERS DIE</div>
+  <div class="mid" style="top:31cqw;font-size:2.4cqw;font-style:italic">“It was running when I left it,” sources confirm</div>
+  <i class="col" style="left:5cqw"></i><img src="me.jpg" alt="Anakin" style="position:absolute;left:36cqw;top:36cqw;width:28cqw;filter:grayscale(1) contrast(1.3)"><i class="col" style="right:5cqw"></i>
+</div></figure>
+
+<figure><figcaption>16 · Cereal box <button>Full screen</button></figcaption><div class="s f">
+  <i class="rays"></i>
+  <div class="mid" style="top:6cqw;font-size:13cqw;-webkit-text-stroke:.5cqw #fff;rotate:-4deg">ANAKIN-O’S</div>
+  <div class="mid" style="top:25cqw;font-size:3.6cqw;color:#1d3557">part of a reliable breakfast</div>
+  <i class="o" style="left:12cqw;top:37cqw"></i><i class="o" style="left:34cqw;top:43cqw;animation-delay:-.5s"></i><i class="o" style="left:58cqw;top:36cqw;animation-delay:-1s"></i><i class="o" style="left:78cqw;top:44cqw;animation-delay:-1.4s"></i>
+  <div style="right:3cqw;bottom:3cqw;font-size:2.6cqw;background:#d6001c;color:#fff;padding:1.4cqw 2cqw;border-radius:50%;rotate:-8deg">FREE SIDE PROJECT INSIDE!</div>
+</div></figure>
+
+<figure><figcaption>17 · Spinning 3D <button>Full screen</button></figcaption><div class="s g">
+  <div class="ring" id="ring"></div>
+  <div class="mid" style="bottom:5cqw;font-size:2cqw">SITE RELIABILITY ENGINEER</div>
+</div></figure>
+
+<figure><figcaption>18 · Holo trading card <button>Full screen</button></figcaption><div class="s h" data-tilt>
+  <div class="holo">
+    <div style="left:2cqw;top:1.5cqw;font-size:3.4cqw;font-weight:700">Anakin</div><div style="right:2cqw;top:1.8cqw;font-size:2.8cqw;font-weight:700">HP 99.9</div>
+    <img src="me.jpg" alt="Anakin" style="position:absolute;left:2cqw;top:7cqw;width:28cqw;height:27cqw;object-fit:cover;border:.6cqw solid #f5d76e">
+    <div style="left:2cqw;top:36cqw;font-size:2.4cqw;line-height:2">⚡ Incident Command <br>🌍 Terraform<br>🐹 Go</div>
+  </div>
+</div></figure>
+
+<figure><figcaption>19 · Server monster <button>Full screen</button></figcaption><div class="s i" data-eyes>
+  <div class="mid" style="top:3cqw;font-size:7cqw">Anakin Kinsey</div>
+  <div class="mid" style="top:12cqw;font-size:2.6cqw">I feed the servers so they don’t bite.</div>
+  <div class="monster"><i class="eye" style="left:10cqw"><b></b></i><i class="eye" style="right:10cqw"><b></b></i><i style="left:17cqw;top:27cqw;width:14cqw;height:7cqw;background:#2a1460;border-radius:0 0 9cqw 9cqw"></i></div>
+</div></figure>
+
+<figure><figcaption>20 · Flashlight <button>Full screen</button></figcaption><div class="s j" data-light>
+  <div class="secret">
+    <div class="mid" style="top:23cqw;font-size:8cqw">ANAKIN KINSEY</div>
+    <div style="left:8cqw;top:7cqw;font-size:3cqw;color:#ffe45e">PULSEDECK</div><div style="right:8cqw;top:10cqw;font-size:3cqw;color:#8affc1">RUN MIX</div><div style="left:10cqw;bottom:8cqw;font-size:3cqw;color:#ff9ec4">CHESS COACH</div><div style="right:7cqw;bottom:6cqw;font-size:3cqw;color:#7cc7ff">SAY HI</div>
+  </div>
+</div></figure>
+
+</main>
+<script>
+document.querySelectorAll('figcaption button').forEach(b => b.onclick = () =>
+  document.fullscreenElement ? document.exitFullscreen() : b.closest('figure').requestFullscreen());
+
+const name = 'ANAKIN•KINSEY•';
+[...name].forEach((c, i) => {
+  const s = document.createElement('span');
+  s.textContent = c;
+  s.style.transform = `rotateY(${i * 360 / name.length}deg) translateZ(30cqw)`;
+  document.getElementById('ring').append(s);
+});
+
+const track = (sel, fn) => document.querySelector(sel).addEventListener('pointermove', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  fn(e.currentTarget, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, e);
+});
+track('[data-light]', (el, x, y) => { el.style.setProperty('--x', x * 100 + '%'); el.style.setProperty('--y', y * 100 + '%'); });
+track('[data-tilt]', (el, x, y) => {
+  el.style.setProperty('--ry', (x - .5) * 50 + 'deg');
+  el.style.setProperty('--rx', (.5 - y) * 30 + 'deg');
+  el.style.setProperty('--a', x * 360 + 'deg');
+});
+track('[data-eyes]', (el, x, y, e) => el.querySelectorAll('.eye').forEach(eye => {
+  const r = eye.getBoundingClientRect();
+  const a = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
+  eye.firstElementChild.style.translate = `${Math.cos(a) * r.width * .22}px ${Math.sin(a) * r.width * .22}px`;
+}));
+</script>
+</body>
+</html>
