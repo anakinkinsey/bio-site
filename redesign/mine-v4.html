@@ -1125,10 +1125,6 @@ function australia() {
     for (const nx of [-w / 2 + 9, w / 2 - 9]) ink(CC(nx, -3, 2.6), '#6d4026', null);
     words('AUSTRALIA ↓', 0, -9, narrow ? 17 : 20, LINE, 700);
     words('keep digging', 0, 9, narrow ? 12 : 13, '#5a3a22', 700);
-    // the Australians, of course, write upside down
-    g.translate(6, 46); g.rotate(Math.PI + .07);
-    ink(RR(-48, -16, 96, 32, 4), CREAM, CREAMS, 3);
-    words('G’DAY!', 0, 1, narrow ? 16 : 18, RED, 700);
   });
 }
 
