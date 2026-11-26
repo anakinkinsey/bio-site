@@ -31,6 +31,9 @@ button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 #home[hidden],#dig-home[hidden]{display:none}
 #dig-home{position:fixed;z-index:2;translate:-50% -50%;rotate:178deg;background:var(--paper);border:1.5px solid var(--ink);padding:8px 12px;border-radius:3px;white-space:nowrap}
 #dig-home:hover{color:var(--red)}
+#sound{position:fixed;right:16px;bottom:62px;z-index:2;background:var(--paper);border:1.5px solid var(--ink);padding:6px 10px;border-radius:3px;rotate:-1.5deg;font-size:13px}
+#sound[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+#sound:hover{color:var(--red)}#sound[aria-pressed=true]:hover{color:#f2b84b}
 
 /* labels are paper tags on a string */
 .spot{position:fixed;translate:-50% -50%;display:flex;align-items:center;gap:8px;white-space:nowrap;background:var(--paper);border:1.5px solid var(--ink);padding:5px 12px 5px 24px;border-radius:3px 10px 10px 3px;font-weight:700;font-size:14px;box-shadow:1px 2px 0 rgba(43,35,64,.3);transition:transform .15s,background .15s,color .15s}
@@ -76,6 +79,7 @@ button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 </main>
 <button id="home" type="button" data-go="0" hidden>Back to ground</button>
 <button id="dig-home" type="button" hidden aria-label="Dig back home">Dig back home ↓</button>
+<button id="sound" type="button" aria-pressed="false">♪ Sound: off</button>
 <aside id="note" hidden aria-live="polite"></aside>
 <p id="toast" role="status" aria-live="polite"></p>
 <p id="found"></p>
@@ -191,7 +195,13 @@ function count() {
   if (all) document.getElementById('again').onclick = e => { e.stopPropagation(); celebrate(); };
 }
 // finding everything sets off fireworks, wherever you are
-function celebrate() { now = performance.now() / 1000; fx.all = now; if (still) frame(0); }
+function celebrate() {
+  now = performance.now() / 1000; fx.all = now;
+  // a bang for each burst, timed to match the fireworks below
+  const r = rand(99);
+  if (!still) for (let i = 0; i < 16; i++) { const t0 = i * .4 + r() * .25; r(); r(); r(); r(); sfx.pop(t0 + .55); }
+  if (still) frame(0);
+}
 function poke(h) {
   now = performance.now() / 1000;
   fx[h.id] = now;
@@ -200,6 +210,8 @@ function poke(h) {
   found.add(h.id);
   try { localStorage.setItem('ak-secrets', JSON.stringify([...found])); } catch {}
   count();
+  if (h.id === 'roo') sfx.boing();
+  first ? sfx.found() : sfx.again();
   if (first && found.size === TOTAL) celebrate();
   toastEl.textContent = EGGS[h.id] + (first && found.size === TOTAL ? ' You found them all!' : '');
   toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2200);
@@ -242,6 +254,81 @@ digHome.onclick = e => { e.stopPropagation(); leaveAus(); };
 addEventListener('keydown', e => e.key === 'Escape' && leaveAus());
 cv.addEventListener('pointermove', e => { cv.style.cursor = hit(e.clientX, e.clientY) ? 'pointer' : ''; });
 count();
+
+// ---------- sound: all made in code, off until you turn it on ----------
+const sound = {on: false, ctx: null, last: 0, clack: 0};
+const soundBtn = document.getElementById('sound');
+function audio() {
+  if (sound.ctx) return sound.ctx;
+  const ctx = sound.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  sound.master = ctx.createGain(); sound.master.gain.value = .7; sound.master.connect(ctx.destination);
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  sound.noise = buf;
+  // two endless beds of filtered noise: wind up top, a low rumble down the mine
+  const bed = (type, freq, q) => {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const gn = ctx.createGain(); gn.gain.value = 0;
+    src.connect(f).connect(gn).connect(sound.master); src.start();
+    return {f, gn};
+  };
+  sound.wind = bed('bandpass', 500, .7); sound.cave = bed('lowpass', 140, .5);
+  return ctx;
+}
+function setSound(on) {
+  sound.on = on;
+  soundBtn.textContent = on ? '♪ Sound: on' : '♪ Sound: off';
+  soundBtn.setAttribute('aria-pressed', on);
+  try { localStorage.setItem('ak-sound', on ? '1' : '0'); } catch {}
+  if (on) { audio().resume(); tone(784, .18, {vol: .12}); } else if (sound.ctx) sound.ctx.suspend();
+}
+soundBtn.onclick = e => { e.stopPropagation(); setSound(!sound.on); };
+// browsers only allow sound after a tap, so a saved "on" waits for the first one
+try { if (localStorage.getItem('ak-sound') === '1') { soundBtn.textContent = '♪ Sound: on'; soundBtn.setAttribute('aria-pressed', true); addEventListener('pointerdown', () => { if (!sound.on && soundBtn.getAttribute('aria-pressed') === 'true') setSound(true); }, {once: true, capture: true}); } } catch {}
+document.addEventListener('visibilitychange', () => { if (!sound.ctx) return; document.hidden ? sound.ctx.suspend() : sound.on && sound.ctx.resume(); });
+// one note: a quick attack and a ringing fade, optionally sliding to another pitch
+function tone(freq, dur, {type = 'sine', vol = .15, at = 0, to = null} = {}) {
+  if (!sound.on) return;
+  const ctx = audio(), t0 = ctx.currentTime + at, o = ctx.createOscillator(), gn = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(vol, t0 + .008); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(gn).connect(sound.master); o.start(t0); o.stop(t0 + dur + .05);
+}
+// a burst of filtered noise: pops, clacks, thuds
+function hiss(dur, {vol = .2, at = 0, freq = 1000, type = 'bandpass'} = {}) {
+  if (!sound.on) return;
+  const ctx = audio(), t0 = ctx.currentTime + at, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+  src.buffer = sound.noise; f.type = type; f.frequency.value = freq;
+  gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  src.connect(f).connect(gn).connect(sound.master); src.start(t0, Math.random()); src.stop(t0 + dur + .05);
+}
+const sfx = {
+  found: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .5, {vol: .1, at: i * .07, type: 'triangle'})),
+  again: () => tone(880, .3, {vol: .07, type: 'triangle'}),
+  chirp: () => { const f = 2600 + Math.random() * 900; for (let i = 0; i < 2 + Math.random() * 3; i++) tone(f, .07, {vol: .035, at: i * .1, to: f * 1.35}); },
+  drip: () => { const f = 900 + Math.random() * 700; tone(f, .22, {vol: .07, to: f * 1.9}); },
+  kookaburra: () => { for (let i = 0; i < 10; i++) tone(i % 2 ? 1150 : 780, .1, {vol: .045, at: i * .09 + (i > 5 ? .15 : 0), type: 'triangle', to: i % 2 ? 900 : 1100}); },
+  boing: () => tone(180, .45, {vol: .14, to: 620}),
+  dig: () => { hiss(1.1, {vol: .35, freq: 160, type: 'lowpass'}); for (let i = 0; i < 6; i++) hiss(.08, {vol: .15, at: i * .13, freq: 400}); },
+  pop: at => { hiss(.35, {vol: .22, at, freq: 700}); tone(90, .3, {vol: .12, at, to: 40}); },
+  clack: () => hiss(.05, {vol: .12, freq: 2200})
+};
+// called every frame: the beds follow where you are, and little things happen now and then
+function soundscape() {
+  if (!sound.on || !sound.ctx) return;
+  const t = sound.ctx.currentTime, dt = Math.min(.1, t - sound.last); sound.last = t;
+  const up = clamp(cam / 2.5), under = !aus && cam < -.35;
+  sound.wind.gn.gain.setTargetAtTime(aus ? .05 : under ? 0 : .025 + up * .11, t, .4);
+  sound.wind.f.frequency.setTargetAtTime(380 + up * 500 + Math.sin(t * .4) * 120, t, .5);
+  sound.cave.gn.gain.setTargetAtTime(under ? .14 : 0, t, .4);
+  const chance = rate => Math.random() < rate * dt;
+  if (!aus && Math.abs(cam) < 1.1 && chance(.35)) sfx.chirp();
+  if (under && chance(.5)) sfx.drip();
+  if (aus && chance(.09)) sfx.kookaburra();
+  if (riding && t - sound.clack > .14) { sound.clack = t; sfx.clack(); }
+}
 
 // ---------- drawing kit: ink outline, flat fill, one shade ----------
 const rand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -1030,7 +1117,7 @@ function australia() {
 let aus = false;
 function enterAus() {
   if (aus || since('dig') < 1) return;
-  shut(); riding = null; fx.dig = now = performance.now() / 1000;
+  shut(); riding = null; fx.dig = now = performance.now() / 1000; sfx.dig();
   setTimeout(() => {
     aus = true; fx.aus = performance.now() / 1000; document.body.style.overflow = 'hidden';
     toastEl.textContent = 'You dug all the way to Australia!'; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2600);
@@ -1040,7 +1127,7 @@ function enterAus() {
 }
 function leaveAus() {
   if (!aus) return;
-  aus = false; fx.back = performance.now() / 1000; document.body.style.overflow = ''; digHome.hidden = true;
+  aus = false; fx.back = performance.now() / 1000; sfx.dig(); document.body.style.overflow = ''; digHome.hidden = true;
   goTo(-MINE); cam = -MINE;
   if (still) frame(0);
 }
@@ -1157,6 +1244,7 @@ function frame(ms) {
   hots = [];
   cam += (wanted() - cam) * (still ? 1 : .12);
   lw = narrow ? 1.6 : 2;
+  soundscape();
 
   if (aus) {
     const [hx, hy] = outback(t);
