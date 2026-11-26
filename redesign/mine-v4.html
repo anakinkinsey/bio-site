@@ -228,13 +228,15 @@ function noise(x, y) {
 let boil = 0, sc = 1;
 const WOB = 1.5, O = {};
 ['beginPath', 'moveTo', 'lineTo', 'closePath'].forEach(k => O[k] = g[k].bind(g));
-let cur = null, first = null;
+let cur = null, first = null, ox = 0, oy = 0, fresh = true;
 const scaleNow = () => { const m = g.getTransform(); sc = Math.hypot(m.a, m.b) / dpr || 1; };
-const J = (x, y) => { const f = .03 * sc, a = WOB / sc; return [x + a * noise(x * f + boil, y * f), y + a * noise(x * f + 40, y * f + boil)]; };
+// the shake is measured from where each shape starts, so a shape keeps the same
+// wobble as it drifts or scrolls instead of crawling
+const J = (x, y) => { const f = .03 * sc, a = WOB / sc, u = x - ox, v = y - oy; return [x + a * noise(u * f + boil, v * f), y + a * noise(u * f + 40, v * f + boil)]; };
 const put = (x, y) => { const [X, Y] = J(x, y); O.lineTo(X, Y); };
 const along = (at, len) => { const n = Math.max(2, Math.min(240, Math.ceil(len * sc / 7))); for (let i = 1; i <= n; i++) put(...at(i / n)); };
-g.beginPath = () => { O.beginPath(); cur = first = null; scaleNow(); };
-g.moveTo = (x, y) => { scaleNow(); const [X, Y] = J(x, y); O.moveTo(X, Y); cur = first = [x, y]; };
+g.beginPath = () => { O.beginPath(); cur = first = null; fresh = true; scaleNow(); };
+g.moveTo = (x, y) => { scaleNow(); if (fresh) { ox = x; oy = y; fresh = false; } const [X, Y] = J(x, y); O.moveTo(X, Y); cur = first = [x, y]; };
 g.lineTo = (x, y) => {
   if (!cur) return g.moveTo(x, y);
   const [x0, y0] = cur; along(t => [lerp(x0, x, t), lerp(y0, y, t)], Math.hypot(x - x0, y - y0)); cur = [x, y];
@@ -884,7 +886,6 @@ function liftCage(x, y, k, t) {
 function frame(ms) {
   if (!U) { size(); if (!U) { if (!still) requestAnimationFrame(frame); return; } }
   const t = still ? 0 : ms / 1000;
-  boil = still ? 0 : Math.floor(t * 4) * 7.31;
   now = performance.now() / 1000;
   hots = [];
   cam += (wanted() - cam) * (still ? 1 : .12);
