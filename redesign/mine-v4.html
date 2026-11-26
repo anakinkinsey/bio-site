@@ -742,8 +742,8 @@ function underground(t) {
     line([[x, gy + 10], [x + bend * .6, gy + 10 + len * .5], [x + bend * .3, gy + 10 + len]], 2.4, 'rgba(43,35,64,.35)');
   }
   const p = rand(99);
-  for (let i = 0; i < 110; i++) {
-    const alt = GROUND - .1 - p() * 4.2, x = p() * W, y = py(alt), k = 4 + p() * 10;
+  for (let i = 0; i < 140; i++) {
+    const alt = GROUND - .1 - p() * 5.3, x = p() * W, y = py(alt), k = 4 + p() * 10;
     if (y < gy + 24 || y < -20 || y > H + 20) { p(); continue; }
     const keep = lw; lw = 1.5;
     ink(() => { g.moveTo(x - k, y); g.quadraticCurveTo(x - k, y - k * .8, x, y - k * .75); g.quadraticCurveTo(x + k, y - k * .7, x + k, y); g.quadraticCurveTo(x + k * .8, y + k * .6, x, y + k * .6); g.quadraticCurveTo(x - k, y + k * .55, x - k, y); }, i % 4 ? 'rgba(255,240,220,.16)' : 'rgba(43,35,64,.16)', null);
@@ -804,9 +804,9 @@ function underground(t) {
   });
 
   // the shaft, following its centre line
-  const top = Math.max(-20, gy - 6), deepest = -4.3;
+  const top = Math.max(-20, gy - 6), deepest = -MINE - DIG - 1.1;
   const spine = [];
-  for (let alt = GROUND; alt >= deepest; alt -= .02) { const y = py(alt); if (y >= top - 40 && y <= H + 40) spine.push([shaftAt(alt), y]); }
+  for (let alt = Math.min(GROUND, 1 + cam + 40 / H); alt >= Math.max(deepest, cam - .1); alt -= .02) { const y = py(alt); if (y >= top - 40 && y <= H + 40) spine.push([shaftAt(alt), y]); }
   if (spine.length > 1) {
     spine[0][1] = Math.max(spine[0][1], top);
     line(spine, sw + lw * 2, LINE); line(spine, sw, '#1f1a2e');
@@ -1135,7 +1135,7 @@ function australia() {
 // ---------- Australia: dig through the bottom and come out the other side, upside down ----------
 let aus = false, digP = 0, cut = null;
 // a little extra scroll past the last cave sets it off
-const DIG = .5, CUT = 2.6;
+const DIG = 1, CUT = 2.6;
 // how far into that last stretch you are, measured against the real end of the page
 // (a phone's address bar hiding makes the window taller and the page's end come sooner)
 const digDepth = () => {
