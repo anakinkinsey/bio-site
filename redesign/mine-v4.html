@@ -1080,7 +1080,12 @@ function balloon(x, y, s, t) {
   });
 }
 function liftCage(x, y, k, t) {
-  line([[x, Math.max(-10, py(GROUND) - Math.min(H * .23, 210) - 20)], [x, y - 66 * k]], 2.5, '#cfc8de');
+  // the cable hangs from the winding wheel and follows the shaft as it bends
+  const gy = py(GROUND), top = Math.max(-10, gy - Math.min(H * .23, 210) - 20), end = y - 66 * k;
+  const mid = yy => yy < gy ? shaftX() : shaftAt(1 + cam - yy / H), off = x - mid(end), pts = [];
+  for (let yy = top; yy < end; yy += 14) pts.push([mid(yy) + off * clamp((yy - top) / Math.max(1, end - top)) ** 3, yy]);
+  pts.push([x, end]);
+  if (pts.length > 1) line(pts, 2.5, '#cfc8de');
   local(x, y, k, () => {
     ink(RR(-50, -54, 100, 112, 8), '#3a3150', null);
     glow(0, 12, 46, '255,214,140', .55);
