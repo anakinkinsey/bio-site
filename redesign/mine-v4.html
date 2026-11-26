@@ -328,6 +328,9 @@ function soundscape() {
   if (under && chance(.5)) sfx.drip();
   if (aus && chance(.09)) sfx.kookaburra();
   if (riding && t - sound.clack > .14) { sound.clack = t; sfx.clack(); }
+  // scrape and rumble while you tunnel
+  const deep = aus ? 0 : digDepth();
+  if (deep > 0 && t - sound.clack > .22 - deep * .1) { sound.clack = t; hiss(.12, {vol: .06 + deep * .1, freq: 260 + Math.random() * 200}); }
 }
 
 // ---------- drawing kit: ink outline, flat fill, one shade ----------
@@ -1114,15 +1117,22 @@ function australia() {
 }
 
 // ---------- Australia: dig through the bottom and come out the other side, upside down ----------
-let aus = false;
+let aus = false, digP = 0;
+// past the bottom of the mine there's extra scroll: keep going and you tunnel through the Earth
+const DIG = .7;
+const digDepth = () => U ? clamp((scrollY / U - SKY - MINE) / DIG) : 0;
+// tapping the sign or riding the cart digs the same tunnel on its own
 function enterAus() {
-  if (aus || since('dig') < 1) return;
+  if (aus || since('dig') < 2) return;
   shut(); riding = null; fx.dig = now = performance.now() / 1000; sfx.dig();
-  setTimeout(() => {
-    aus = true; fx.aus = performance.now() / 1000; document.body.style.overflow = 'hidden';
-    toastEl.textContent = 'You dug all the way to Australia!'; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2600);
-    if (still) frame(0);
-  }, still ? 0 : 900);
+  setTimeout(arrive, still ? 0 : 1700);
+  if (still) frame(0);
+}
+function arrive() {
+  if (aus) return;
+  aus = true; fx.aus = performance.now() / 1000; document.body.style.overflow = 'hidden';
+  sfx.boing();
+  toastEl.textContent = 'You dug all the way to Australia!'; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2600);
   if (still) frame(0);
 }
 function leaveAus() {
@@ -1131,16 +1141,37 @@ function leaveAus() {
   goTo(-MINE); cam = -MINE;
   if (still) frame(0);
 }
-// dirt flying up as you break through the bottom
+// the tunnel: a little globe with a dashed line boring from here straight through to Australia
 function digging() {
-  const s = since('dig');
-  if (s > .9 || still) return;
+  const byScroll = digDepth(), byTime = since('dig') < 1.75 ? clamp(since('dig') / 1.6) : 0, p = digP = Math.max(byScroll, byTime);
+  if (p <= 0) return;
+  const a = clamp(p * 5), shake = still ? 0 : Math.sin(now * 47) * 3 * p;
+  g.fillStyle = `rgba(30,20,28,${.82 * a})`; g.fillRect(0, 0, W, H);
+  g.globalAlpha = a;
+  // dirt shaken loose around the edges
   const r = rand(404);
-  g.fillStyle = `rgba(30,20,28,${clamp(s / .9) * .9})`; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 40; i++) {
-    const x = r() * W, v = .8 + r(), y = H - (s * v * 1.4 + r() * .3) * H, rr = 5 + r() * 12;
-    ink(EE(x + Math.sin(i + s * 9) * 10, y, rr, rr * .8), ['#985c40', '#77463f', '#b8774c'][i % 3], null);
+  for (let i = 0; i < 26; i++) {
+    const x = r() * W, v = .6 + r(), y = H - ((p * v * 1.5 + r()) % 1.1) * H, rr = 4 + r() * 10;
+    ink(EE(x, y, rr, rr * .8), ['#985c40', '#77463f', '#b8774c'][i % 3], null);
   }
+  const R = Math.min(W * .34, H * .24), cx = W / 2 + shake, cy = H * .44;
+  glow(cx, cy, R * 1.5, '124,198,232', .35);
+  ink(CC(cx, cy, R), '#7cc6e8', '#5aa6cc', R * .12);
+  const blob = pts => ink(() => { pts.forEach(([x, y], i) => i ? g.lineTo(cx + x * R, cy + y * R) : g.moveTo(cx + x * R, cy + y * R)); g.closePath(); }, '#93c278', '#79a965', R * .05);
+  blob([[-.6, -.5], [-.25, -.8], [.15, -.74], [.12, -.46], [-.08, -.3], [-.3, -.36], [-.52, -.26]]);
+  blob([[-.8, .05], [-.55, -.04], [-.46, .28], [-.62, .5], [-.78, .34]]);
+  blob([[.5, -.4], [.8, -.3], [.82, .02], [.6, .1], [.46, -.12]]);
+  blob([[.12, .5], [.44, .42], [.6, .56], [.52, .74], [.24, .76], [.1, .62]]);
+  const A = [cx - .12 * R, cy - .52 * R], B = [cx + .34 * R, cy + .6 * R], P = [lerp(A[0], B[0], p), lerp(A[1], B[1], p)];
+  g.setLineDash([7, 6]); line([A, P], 3.5, RED); g.setLineDash([]);
+  ink(CC(A[0], A[1], 5), RED, null);
+  // the digger, a hard hat on the end of the tunnel
+  local(P[0], P[1], 1, () => { g.rotate(Math.sin(now * 20) * .2); ink(() => { g.moveTo(-11, 2); g.arc(0, 2, 11, Math.PI, 0); g.closePath(); }, GOLD, GOLDS, 2); ink(RR(-14, 0, 28, 5, 2), GOLD, null); });
+  words('you are here', A[0], A[1] - 20, 13, CREAM);
+  words('Australia', B[0], B[1] + 22, 14, LINE);
+  if (byScroll > byTime) words(byScroll > .9 ? 'Almost there…' : 'Keep scrolling to dig through ↓', W / 2, cy + R + 56, narrow ? 14 : 16, CREAM);
+  else words('Digging…', W / 2, cy + R + 56, narrow ? 14 : 16, CREAM);
+  g.globalAlpha = 1;
 }
 function kangaroo(t, gy) {
   const C = '#c98a5a', S = '#a86d43', boing = since('roo') < 1.2;
@@ -1160,7 +1191,9 @@ function kangaroo(t, gy) {
   });
 }
 function outback(t) {
-  g.save(); g.translate(W, H); g.rotate(Math.PI); // the Australians, of course, live upside down
+  // the Australians, of course, live upside down: the world turns over as you arrive
+  const flip = still ? 1 : ease(clamp((since('aus') - .2) / 1));
+  g.save(); g.translate(W / 2, H / 2); g.rotate(Math.PI * flip); g.translate(-W / 2, -H / 2);
   const gy = H * .62, BANDS = 7;
   for (let i = 0; i < BANDS; i++) { g.fillStyle = mix('#5fb4e0', '#f7d9a6', i / (BANDS - 1)); g.fillRect(0, Math.floor(gy * i / BANDS), W, Math.ceil(gy / BANDS) + 1); }
   // a hot sun, with its own sunglasses
@@ -1246,7 +1279,9 @@ function frame(ms) {
   lw = narrow ? 1.6 : 2;
   soundscape();
 
+  if (!aus && digDepth() > .995) { fx.dig = now - 1.6; arrive(); }
   if (aus) {
+    g.fillStyle = '#1e141c'; g.fillRect(0, 0, W, H);
     const [hx, hy] = outback(t);
     fireworks();
     const s = since('aus');
@@ -1255,7 +1290,7 @@ function frame(ms) {
     sparkle();
     title.style.visibility = 'hidden'; home.hidden = true;
     THINGS.forEach(o => { o.el.style.visibility = 'hidden'; });
-    digHome.hidden = false;
+    digHome.hidden = !still && since('aus') < 1.3;
     digHome.style.left = Math.max(90, Math.min(W - 90, hx)) + 'px'; digHome.style.top = hy + 52 + 'px';
     if (!still) requestAnimationFrame(frame);
     return;
@@ -1305,7 +1340,7 @@ function frame(ms) {
     if (o.rider) { o.sx = bx; o.sy = by + lerp(s * 2.05, 88 * k, e); }
     const half = o.el.offsetWidth / 2 + 8; o.sx = Math.max(half, Math.min(W - half, o.sx));
     o.el.style.left = o.sx + 'px'; o.el.style.top = o.sy + 'px';
-    o.el.style.visibility = o.sy > 14 && o.sy < H - 10 ? 'visible' : 'hidden';
+    o.el.style.visibility = o.sy > 14 && o.sy < H - 10 && digP < .15 ? 'visible' : 'hidden';
   });
   place();
   if (!still) requestAnimationFrame(frame);
@@ -1319,7 +1354,7 @@ function size() {
   W = width; H = innerHeight; narrow = W < 820;
   dpr = d; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   // keep the scroll unit steady when a phone's address bar slides in and out
-  if (turned) { U = H; document.getElementById('track').style.height = (SKY + MINE + 1) * U + 'px'; goTo(here); cam = here; }
+  if (turned) { U = H; document.getElementById('track').style.height = (SKY + MINE + DIG + 1) * U + 'px'; goTo(here); cam = here; }
   if (still) frame(0);
 }
 history.scrollRestoration = 'manual';
