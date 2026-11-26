@@ -28,7 +28,9 @@ button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 .plain:hover{opacity:1;color:var(--red)}
 .ways button:hover,#home:hover{color:var(--red);border-color:var(--red)}
 #home{position:fixed;right:16px;bottom:14px;z-index:2;background:var(--paper);border:1.5px solid var(--ink);padding:8px 12px;border-radius:3px;rotate:1deg}
-#home[hidden]{display:none}
+#home[hidden],#dig-home[hidden]{display:none}
+#dig-home{position:fixed;z-index:2;translate:-50% -50%;rotate:178deg;background:var(--paper);border:1.5px solid var(--ink);padding:8px 12px;border-radius:3px;white-space:nowrap}
+#dig-home:hover{color:var(--red)}
 
 /* labels are paper tags on a string */
 .spot{position:fixed;translate:-50% -50%;display:flex;align-items:center;gap:8px;white-space:nowrap;background:var(--paper);border:1.5px solid var(--ink);padding:5px 12px 5px 24px;border-radius:3px 10px 10px 3px;font-weight:700;font-size:14px;box-shadow:1px 2px 0 rgba(43,35,64,.3);transition:transform .15s,background .15s,color .15s}
@@ -73,6 +75,7 @@ button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
   <div id="spots"></div>
 </main>
 <button id="home" type="button" data-go="0" hidden>Back to ground</button>
+<button id="dig-home" type="button" hidden aria-label="Dig back home">Dig back home ↓</button>
 <aside id="note" hidden aria-live="polite"></aside>
 <p id="toast" role="status" aria-live="polite"></p>
 <p id="found"></p>
@@ -166,7 +169,8 @@ const EGGS = {
   sun: 'The sun found its sunglasses.', birds: 'Shoo!', rain: 'A tiny rain cloud.', mail: 'You’ve got mail.',
   mole: 'You woke the mole.', beacon: 'Incident resolved.', rack: 'Blinkenlights.', fossil: 'Not quite a fossil.',
   gears: 'Full steam ahead.', cap: 'Caps off!', chest: 'Treasure!', moon: `Make a wish on tonight’s ${phaseName}.`,
-  hiker: 'Hello from up here!', cart: 'All aboard! Next stop: the bottom.'
+  hiker: 'Hello from up here!', cart: 'All aboard! Next stop: Australia.',
+  roo: 'G’day, mate!'
 };
 const TOTAL = Object.keys(EGGS).length;
 let found;
@@ -206,13 +210,13 @@ function poke(h) {
 // the mine cart ride: a rattly trip from wherever you are down to the very bottom
 let riding = null;
 function ride(from) {
-  if (still) return goTo(-MINE);
+  if (still) { goTo(-MINE); return enterAus(); }
   riding = {from, start: performance.now() / 1000, len: Math.max(1.6, (from + MINE) * 1.1)};
   const step = () => {
     if (!riding) return;
     const u = clamp((performance.now() / 1000 - riding.start) / riding.len), e = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2;
     goTo(lerp(riding.from, -MINE, e));
-    if (u < 1) requestAnimationFrame(step); else riding = null;
+    if (u < 1) requestAnimationFrame(step); else { riding = null; setTimeout(enterAus, 500); }
   };
   step();
 }
@@ -227,7 +231,15 @@ addEventListener('keydown', e => {
   setTimeout(() => ride(SKY), 400);
 });
 for (const ev of ['wheel', 'touchstart']) addEventListener(ev, () => { riding = null; }, {passive: true});
-cv.addEventListener('click', e => { const h = hit(e.clientX, e.clientY); if (h) { e.stopPropagation(); shut(); poke(h); } });
+cv.addEventListener('click', e => {
+  const h = hit(e.clientX, e.clientY);
+  if (!h) return;
+  e.stopPropagation(); shut();
+  if (h.id === 'dig') enterAus(); else if (h.id === 'home') leaveAus(); else poke(h);
+});
+const digHome = document.getElementById('dig-home');
+digHome.onclick = e => { e.stopPropagation(); leaveAus(); };
+addEventListener('keydown', e => e.key === 'Escape' && leaveAus());
 cv.addEventListener('pointermove', e => { cv.style.cursor = hit(e.clientX, e.clientY) ? 'pointer' : ''; });
 count();
 
@@ -1002,6 +1014,7 @@ function australia() {
   const w = narrow ? 150 : 196, x = Math.max(w / 2 + 10, Math.min(W - w / 2 - 10, shaftAt(alt)));
   local(x, y, 1, () => {
     g.rotate(-.03);
+    hot('dig', 0, 10, w * .5);
     ink(RR(-w / 2, -26, w, 46, 4), WOOD, WOODS, 4);
     for (const nx of [-w / 2 + 9, w / 2 - 9]) ink(CC(nx, -3, 2.6), '#6d4026', null);
     words('AUSTRALIA ↓', 0, -9, narrow ? 17 : 20, LINE, 700);
@@ -1011,6 +1024,91 @@ function australia() {
     ink(RR(-48, -16, 96, 32, 4), CREAM, CREAMS, 3);
     words('G’DAY!', 0, 1, narrow ? 16 : 18, RED, 700);
   });
+}
+
+// ---------- Australia: dig through the bottom and come out the other side, upside down ----------
+let aus = false;
+function enterAus() {
+  if (aus || since('dig') < 1) return;
+  shut(); riding = null; fx.dig = now = performance.now() / 1000;
+  setTimeout(() => {
+    aus = true; fx.aus = performance.now() / 1000; document.body.style.overflow = 'hidden';
+    toastEl.textContent = 'You dug all the way to Australia!'; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2600);
+    if (still) frame(0);
+  }, still ? 0 : 900);
+  if (still) frame(0);
+}
+function leaveAus() {
+  if (!aus) return;
+  aus = false; fx.back = performance.now() / 1000; document.body.style.overflow = ''; digHome.hidden = true;
+  goTo(-MINE); cam = -MINE;
+  if (still) frame(0);
+}
+// dirt flying up as you break through the bottom
+function digging() {
+  const s = since('dig');
+  if (s > .9 || still) return;
+  const r = rand(404);
+  g.fillStyle = `rgba(30,20,28,${clamp(s / .9) * .9})`; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 40; i++) {
+    const x = r() * W, v = .8 + r(), y = H - (s * v * 1.4 + r() * .3) * H, rr = 5 + r() * 12;
+    ink(EE(x + Math.sin(i + s * 9) * 10, y, rr, rr * .8), ['#985c40', '#77463f', '#b8774c'][i % 3], null);
+  }
+}
+function kangaroo(t, gy) {
+  const C = '#c98a5a', S = '#a86d43', boing = since('roo') < 1.2;
+  const u = ((t + 3) % 11) / 11, x = -90 + u * (W + 180), beat = (t * 1.5) % 1, air = Math.sin(beat * Math.PI);
+  const y = gy + (H - gy) * .34 - air * (narrow ? 26 : 34) - (boing ? Math.sin(Math.PI * since('roo') / 1.2) * 90 : 0);
+  local(x, y, narrow ? 1 : 1.3, () => {
+    hot('roo', 4, -30, 42);
+    g.rotate(-.12 * air + (boing ? since('roo') * Math.PI * 2 / 1.2 : 0));
+    ink(() => { g.moveTo(-10, -16); g.quadraticCurveTo(-34, -10, -52, -2); g.lineTo(-50, 3); g.quadraticCurveTo(-30, -4, -6, -8); g.closePath(); }, C, S, 2);
+    ink(RR(-6, -6 - air * 2, 30, 6, 3), C, S, 1);
+    ink(EE(-2, -15, 12, 10), C, S, 3);
+    g.save(); g.translate(5, -31); g.rotate(.45); ink(EE(0, 0, 11, 19), C, S, 4); g.restore();
+    line([[14, -36], [21, -28]], lw * 1.2);
+    ink(PP([[12, -54], [9, -68], [17, -56]]), C, S, 1); ink(PP([[16, -55], [16, -69], [21, -56]]), C, S, 1);
+    ink(EE(18, -50, 9, 7), C, S, 2); ink(EE(26, -48, 6, 4), C, null);
+    ink(CC(31, -48.5, 1.8), LINE, null); ink(CC(19, -52, 1.6), LINE, null);
+  });
+}
+function outback(t) {
+  g.save(); g.translate(W, H); g.rotate(Math.PI); // the Australians, of course, live upside down
+  const gy = H * .62, BANDS = 7;
+  for (let i = 0; i < BANDS; i++) { g.fillStyle = mix('#5fb4e0', '#f7d9a6', i / (BANDS - 1)); g.fillRect(0, Math.floor(gy * i / BANDS), W, Math.ceil(gy / BANDS) + 1); }
+  // a hot sun, with its own sunglasses
+  const sx = W * .78, sy = H * .18, sr = Math.min(W, H) * .075;
+  glow(sx, sy, sr * 4, '255,226,160', .6); ink(CC(sx, sy, sr), GOLD, GOLDS, sr * .25);
+  ink(RR(sx - sr * .66, sy - sr * .24, sr * .58, sr * .36, sr * .14), LINE, null); ink(RR(sx + sr * .08, sy - sr * .24, sr * .58, sr * .36, sr * .14), LINE, null);
+  // the big red rock on the horizon
+  const rw = Math.min(W * .7, 540), rx = W * .4, rh = rw * .2;
+  ink(() => { g.moveTo(rx - rw / 2, gy + 6); g.bezierCurveTo(rx - rw * .47, gy - rh * .9, rx - rw * .3, gy - rh, rx, gy - rh); g.bezierCurveTo(rx + rw * .3, gy - rh, rx + rw * .46, gy - rh * .7, rx + rw / 2, gy + 6); g.closePath(); }, '#c8553d', '#a8432f', rw * .04);
+  for (let k = 1; k < 7; k++) { const x = rx - rw / 2 + k * rw / 7; line([[x, gy - rh * (k > 1 && k < 6 ? .8 : .45)], [x + 6, gy - rh * .15]], lw * .8, 'rgba(43,35,64,.3)'); }
+  // red dirt and spinifex
+  ink(() => { g.moveTo(-20, H + 20); g.lineTo(-20, gy); for (let x = -20; x <= W + 20; x += 20) g.lineTo(x, gy + Math.sin(x * .02) * 4); g.lineTo(W + 20, H + 20); g.closePath(); }, '#e0874c', '#c76f3a', 8);
+  const r = rand(808);
+  for (let i = 0; i < (narrow ? 12 : 22); i++) { const x = r() * W, y = gy + 16 + r() * (H - gy - 30); for (let j = 0; j < 5; j++) line([[x, y], [x + (j - 2) * 5, y - 9 - r() * 7]], 1.8, '#7f8a3a'); }
+  // the hole you came out of
+  const hx = W * (narrow ? .28 : .24), hy = gy + (H - gy) * .62;
+  ink(EE(hx - 52, hy - 2, 18, 9), '#c76f3a', null); ink(EE(hx + 50, hy - 1, 15, 8), '#c76f3a', null);
+  ink(EE(hx, hy, 42, 13), '#2b1e2c', null);
+  line([[hx + 4, hy - 2], [hx + 4, hy + 2]], 2.5, '#cfc8de');
+  hot('home', hx, hy, 46);
+  // a gum tree with a koala in it
+  const tx = W * (narrow ? .8 : .74), th = Math.min(150, H * .2);
+  ink(PP([[tx - 9, gy + 8], [tx - 5, gy - th], [tx + 5, gy - th], [tx + 9, gy + 8]]), '#efe6d8', '#d6c8b4', 3);
+  beam(tx, gy - th * .6, tx - 34, gy - th * .95, 5, '#efe6d8'); beam(tx, gy - th * .7, tx + 36, gy - th * 1.02, 5, '#efe6d8');
+  for (const [dx, dy, rr] of [[-38, -1.02, 26], [0, -1.12, 34], [38, -1.06, 28]]) ink(CC(tx + dx, gy + dy * th, rr), '#8fa86a', '#738d52', rr * .25);
+  const ky = gy - th * .55, kx = tx + 11;
+  ink(EE(kx, ky, 10, 13), '#9a98a8', '#7f7d90', 2); ink(CC(kx - 7, ky - 13, 5), '#9a98a8', null); ink(CC(kx + 7, ky - 13, 5), '#9a98a8', null);
+  ink(CC(kx, ky - 8, 7.5), '#9a98a8', null); ink(EE(kx, ky - 6, 2.6, 3.4), LINE, null);
+  // the welcome sign
+  const wx = W * (narrow ? .58 : .56), wy = gy + 10;
+  ink(RR(wx - 5, wy - 70, 10, 76, 3), WOOD, WOODS, 3);
+  local(wx, wy - 70, 1, () => { g.rotate(.04); ink(RR(-80, -24, 160, 44, 4), WOOD, WOODS, 4); words('G’DAY, MATE!', 0, -7, 17, LINE, 700); words('you dug all the way', 0, 10, 11, '#5a3a22', 700); });
+  kangaroo(t, gy);
+  g.restore();
+  return [W - hx, H - hy];
 }
 
 // ---------- fireworks: inked bursts across the screen for finding everything ----------
@@ -1037,6 +1135,20 @@ function fireworks() {
   }
 }
 
+// a little glint now and then on things nobody has found yet
+function sparkle() {
+  const glinted = new Set();
+  hots.forEach(h => {
+    if (found.has(h.id) || glinted.has(h.id) || h.y < 0 || h.y > H) return;
+    glinted.add(h.id);
+    const phase = [...h.id].reduce((a, ch) => a + ch.charCodeAt(0), 0), pulse = Math.sin(now * 1.6 + phase);
+    if (pulse < .55 || still) return;
+    // three little "look here" ticks, the way a comic marks something shiny
+    const k = (pulse - .55) / .45, X = h.x + h.r * .5, Y = h.y - h.r * .5;
+    for (const a of [-1.2, -.5, .2]) line([[X + Math.cos(a) * 5, Y + Math.sin(a) * 5], [X + Math.cos(a) * (5 + 9 * k), Y + Math.sin(a) * (5 + 9 * k)]], 2, LINE);
+  });
+}
+
 // ---------- draw ----------
 function frame(ms) {
   if (!U) { size(); if (!U) { if (!still) requestAnimationFrame(frame); return; } }
@@ -1045,6 +1157,21 @@ function frame(ms) {
   hots = [];
   cam += (wanted() - cam) * (still ? 1 : .12);
   lw = narrow ? 1.6 : 2;
+
+  if (aus) {
+    const [hx, hy] = outback(t);
+    fireworks();
+    const s = since('aus');
+    if (s < .6 && !still) { g.fillStyle = `rgba(30,20,28,${.9 * (1 - s / .6)})`; g.fillRect(0, 0, W, H); }
+    g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
+    sparkle();
+    title.style.visibility = 'hidden'; home.hidden = true;
+    THINGS.forEach(o => { o.el.style.visibility = 'hidden'; });
+    digHome.hidden = false;
+    digHome.style.left = Math.max(90, Math.min(W - 90, hx)) + 'px'; digHome.style.top = hy + 52 + 'px';
+    if (!still) requestAnimationFrame(frame);
+    return;
+  }
 
   THINGS.forEach(o => { o.sy = -999; });
   sky(t);
@@ -1076,19 +1203,10 @@ function frame(ms) {
   }
 
   fireworks();
+  digging();
   g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
-
-  // a little glint now and then on things nobody has found yet
-  const glinted = new Set();
-  hots.forEach(h => {
-    if (found.has(h.id) || glinted.has(h.id) || h.y < 0 || h.y > H) return;
-    glinted.add(h.id);
-    const phase = [...h.id].reduce((a, ch) => a + ch.charCodeAt(0), 0), pulse = Math.sin(now * 1.6 + phase);
-    if (pulse < .55 || still) return;
-    // three little "look here" ticks, the way a comic marks something shiny
-    const k = (pulse - .55) / .45, X = h.x + h.r * .5, Y = h.y - h.r * .5;
-    for (const a of [-1.2, -.5, .2]) line([[X + Math.cos(a) * 5, Y + Math.sin(a) * 5], [X + Math.cos(a) * (5 + 9 * k), Y + Math.sin(a) * (5 + 9 * k)]], 2, LINE);
-  });
+  if (since('back') < .6 && !still) { g.fillStyle = `rgba(30,20,28,${.9 * (1 - since('back') / .6)})`; g.fillRect(0, 0, W, H); }
+  sparkle();
 
   title.style.left = narrow ? '50%' : Math.max(210, W * .22) + 'px';
   title.style.top = py(narrow ? .78 : .62) + 'px';
