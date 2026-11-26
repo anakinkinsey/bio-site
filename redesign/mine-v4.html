@@ -29,7 +29,7 @@ button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 .ways button:hover,#home:hover{color:var(--red);border-color:var(--red)}
 #home{position:fixed;right:16px;bottom:14px;z-index:2;background:var(--paper);border:1.5px solid var(--ink);padding:8px 12px;border-radius:3px;rotate:1deg}
 #home[hidden],#dig-home[hidden]{display:none}
-#dig-home{position:fixed;z-index:2;translate:-50% -50%;rotate:178deg;background:var(--paper);border:1.5px solid var(--ink);padding:8px 12px;border-radius:3px;white-space:nowrap}
+#dig-home{position:fixed;z-index:2;translate:-50% -50%;rotate:-2deg;background:var(--paper);border:1.5px solid var(--ink);padding:8px 12px;border-radius:3px;white-space:nowrap}
 #dig-home:hover{color:var(--red)}
 body.film #found,body.film #sound,body.film #toast{visibility:hidden}
 #sound{position:fixed;right:16px;bottom:62px;z-index:2;background:var(--paper);border:1.5px solid var(--ink);padding:6px 10px;border-radius:3px;rotate:-1.5deg;font-size:13px}
@@ -79,7 +79,7 @@ body.film #found,body.film #sound,body.film #toast{visibility:hidden}
   <div id="spots"></div>
 </main>
 <button id="home" type="button" data-go="0" hidden>Back to ground</button>
-<button id="dig-home" type="button" hidden aria-label="Dig back home">Dig back home ↓</button>
+<button id="dig-home" type="button" hidden aria-label="Dig back home">Dig back home ↑</button>
 <button id="sound" type="button" aria-pressed="false">♪ Sound: off</button>
 <aside id="note" hidden aria-live="polite"></aside>
 <p id="toast" role="status" aria-live="polite"></p>
