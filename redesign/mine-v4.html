@@ -128,7 +128,7 @@ const shaftX = () => shaftAt(GROUND);
 
 // ---------- scrolling: the page opens at ground level ----------
 const goTo = (c, smooth) => scrollTo({top: (SKY - c) * U, behavior: smooth && !still ? 'smooth' : 'auto'});
-const wanted = () => U ? Math.max(-MINE, Math.min(SKY, SKY - scrollY / U)) : 0;
+const wanted = () => U ? Math.max(-MINE - DIG, Math.min(SKY, SKY - scrollY / U)) : 0;
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.stopPropagation(); shut(); goTo(+b.dataset.go, true); });
 
 // ---------- tags and notes ----------
@@ -221,14 +221,16 @@ function poke(h) {
 }
 // the mine cart ride: a rattly trip from wherever you are down to the very bottom
 let riding = null;
-function ride(from) {
-  if (still) { goTo(-MINE); return enterAus(); }
-  riding = {from, start: performance.now() / 1000, len: Math.max(1.6, (from + MINE) * 1.1)};
+// it doesn't stop at the bottom: it carries on through the rock, and the frame loop notices when you break through
+function ride(from, dig) {
+  const end = -(MINE + DIG);
+  if (still) { scrollTo(0, (SKY - end) * U); return frame(0); }
+  riding = {from, dig, start: performance.now() / 1000, len: dig ? 1.8 : Math.max(1.6, (from - end) * 1.1)};
   const step = () => {
     if (!riding) return;
     const u = clamp((performance.now() / 1000 - riding.start) / riding.len), e = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2;
-    goTo(lerp(riding.from, -MINE, e));
-    if (u < 1) requestAnimationFrame(step); else { riding = null; setTimeout(enterAus, 500); }
+    scrollTo(0, (SKY - lerp(riding.from, end, e)) * U);
+    if (u < 1) requestAnimationFrame(step); else riding = null;
   };
   step();
 }
@@ -1106,7 +1108,8 @@ function liftCage(x, y, k, t) {
 function australia() {
   const alt = -3.68, y = py(alt);
   if (y < -80 || y > H + 80) return;
-  const w = narrow ? 150 : 196, x = Math.max(w / 2 + 10, Math.min(W - w / 2 - 10, shaftAt(alt)));
+  // nailed to the rock beside the shaft, so the lift can carry on past it
+  const w = narrow ? 150 : 196, x = Math.max(w / 2 + 10, shaftAt(alt) - shaftW() / 2 - w / 2 - 14);
   local(x, y, 1, () => {
     g.rotate(-.03);
     hot('dig', 0, 10, w * .5);
@@ -1126,12 +1129,10 @@ let aus = false, digP = 0;
 // past the bottom of the mine there's extra scroll: keep going and you tunnel through the Earth
 const DIG = .7;
 const digDepth = () => U ? clamp((scrollY / U - SKY - MINE) / DIG) : 0;
-// tapping the sign or riding the cart digs the same tunnel on its own
+// tapping the sign digs on down by itself
 function enterAus() {
-  if (aus || since('dig') < 2) return;
-  shut(); riding = null; fx.dig = now = performance.now() / 1000; sfx.dig();
-  setTimeout(arrive, still ? 0 : 1700);
-  if (still) frame(0);
+  if (aus || riding) return;
+  shut(); sfx.dig(); ride(wanted(), true);
 }
 function arrive() {
   if (aus) return;
@@ -1146,49 +1147,18 @@ function leaveAus() {
   goTo(-MINE); cam = -MINE;
   if (still) frame(0);
 }
-// the tunnel: a little globe with a dashed line boring from here straight through to Australia
+// past the sign the shaft just keeps going: the rock gets hot, bits crumble, and you break through
 function digging() {
-  const byScroll = digDepth(), byTime = since('dig') < 1.75 ? clamp(since('dig') / 1.6) : 0, p = digP = Math.max(byScroll, byTime);
+  const p = digP = digDepth();
   if (p <= 0) return;
-  const a = clamp(p * 5), shake = still ? 0 : Math.sin(now * 47) * 3 * p;
-  g.fillStyle = `rgba(30,20,28,${.82 * a})`; g.fillRect(0, 0, W, H);
-  g.globalAlpha = a;
-  // dirt shaken loose around the edges
+  const heat = g.createLinearGradient(0, H, 0, H * (1 - p * 1.2));
+  heat.addColorStop(0, `rgba(255,120,60,${.7 * p})`); heat.addColorStop(1, 'rgba(255,120,60,0)');
+  g.fillStyle = heat; g.fillRect(0, 0, W, H);
   const r = rand(404);
-  for (let i = 0; i < 26; i++) {
-    const x = r() * W, v = .6 + r(), y = H - ((p * v * 1.5 + r()) % 1.1) * H, rr = 4 + r() * 10;
-    ink(EE(x, y, rr, rr * .8), ['#985c40', '#77463f', '#b8774c'][i % 3], null);
+  for (let i = 0; i < 18; i++) {
+    const x = r() * W, v = .5 + r(), y = ((now * v * .5 + r()) % 1) * H, rr = 3 + r() * 6;
+    g.globalAlpha = clamp(p * 3); ink(EE(x, y, rr, rr * .8), ['#985c40', '#77463f', '#b8774c'][i % 3], null); g.globalAlpha = 1;
   }
-  // the Earth cut in half, like the mine: crust, mantle, core, and Australia on the far side
-  const R = Math.min(W * .34, H * .25), cx = W / 2 + shake, cy = H * .45;
-  const LAYERS = [[1, '#985c40', '#77463f', 'crust'], [.9, '#e0604a', '#b8473a', 'mantle'], [.55, GOLD, GOLDS, 'outer core'], [.28, '#fff1c4', '#f5d98a', 'inner core']];
-  glow(cx, cy, R * 1.45, '255,170,110', .3);
-  LAYERS.forEach(([k, c, s]) => ink(CC(cx, cy, R * k), c, s, R * k * .1));
-  // grass on top where you started, red dirt underneath where you're going
-  ink(() => { g.moveTo(cx - R * .5, cy - R * .87); g.arc(cx, cy, R, -Math.PI * .67, -Math.PI * .33); g.arc(cx, cy, R * .95, -Math.PI * .34, -Math.PI * .66, true); g.closePath(); }, '#93c278', null, 0);
-  ink(() => { g.moveTo(cx + R * .5, cy + R * .87); g.arc(cx, cy, R, Math.PI * .33, Math.PI * .67); g.arc(cx, cy, R * .95, Math.PI * .66, Math.PI * .34, true); g.closePath(); }, '#e0874c', null, 0);
-  const A = [cx, cy - R], B = [cx, cy + R], P = [cx, lerp(A[1], B[1], p)];
-  // the mine's tower up top, and a gum tree hanging off the bottom
-  const keep = lw; lw = keep * .8;
-  beam(cx - 9, A[1], cx - 4, A[1] - 26, 2.5, WOOD); beam(cx + 9, A[1], cx + 4, A[1] - 26, 2.5, WOOD);
-  ink(PP([[cx - 10, A[1] - 24], [cx, A[1] - 34], [cx + 10, A[1] - 24]]), RED, null);
-  beam(cx + 30, B[1] - 3, cx + 30, B[1] + 18, 3, '#efe6d8'); ink(CC(cx + 30, B[1] + 24, 10), '#8fa86a', null);
-  lw = keep;
-  g.setLineDash([7, 6]); line([A, P], 3.5, CREAM); g.setLineDash([]);
-  // the digger, a hard hat on the end of the tunnel, getting sweaty near the middle
-  const layer = LAYERS.filter(([k]) => Math.abs(P[1] - cy) < R * k).pop(), hot = layer && layer[3].includes('core');
-  if (hot) glow(P[0], P[1], 26, '255,250,220', .7);
-  local(P[0], P[1], 1, () => { g.rotate(Math.sin(now * 20) * .2); ink(() => { g.moveTo(-11, 2); g.arc(0, 2, 11, Math.PI, 0); g.closePath(); }, GOLD, GOLDS, 2); ink(RR(-14, 0, 28, 5, 2), GOLD, null); });
-  if (layer && p > .02 && p < .98) {
-    const txt = layer[3] === 'inner core' ? 'inner core: hot!' : layer[3], tw = txt.length * 8 + 18, lx = P[0] + 24;
-    ink(RR(lx, P[1] - 12, tw, 24, 4), CREAM, null);
-    words(txt, lx + tw / 2, P[1], 13, LINE);
-  }
-  words('you are here', A[0], A[1] - 46, 13, CREAM);
-  words('Australia', B[0], B[1] + 50, 14, GOLD);
-  if (byScroll > byTime) words(byScroll > .9 ? 'Almost there…' : 'Keep scrolling to dig through ↓', W / 2, cy + R + 86, narrow ? 14 : 16, CREAM);
-  else words('Digging…', W / 2, cy + R + 86, narrow ? 14 : 16, CREAM);
-  g.globalAlpha = 1;
 }
 function kangaroo(t, gy) {
   const C = '#c98a5a', S = '#a86d43', boing = since('roo') < 1.2;
@@ -1296,7 +1266,7 @@ function frame(ms) {
   lw = narrow ? 1.6 : 2;
   soundscape();
 
-  if (!aus && digDepth() > .995) { fx.dig = now - 1.6; arrive(); }
+  if (!aus && digDepth() > .995 && cam < -MINE - DIG * .97) { riding = null; arrive(); }
   if (aus) {
     g.fillStyle = '#1e141c'; g.fillRect(0, 0, W, H);
     const [hx, hy] = outback(t);
@@ -1336,7 +1306,7 @@ function frame(ms) {
     // on the cart ride the lift rattles and the rider can't help it
     const shake = riding ? Math.sin(now * 40) * 3 : 0;
     g.globalAlpha = e; liftCage(bx + shake, by, k, t); g.globalAlpha = 1;
-    if (riding) {
+    if (riding && !riding.dig) {
       for (let i = 0; i < 5; i++) { const dx = (i - 2) * 22 * k, len = 30 + (i % 2) * 24; line([[bx + dx, by - 90 * k - len], [bx + dx, by - 90 * k - len - 40]], 2, 'rgba(255,246,230,.6)'); }
       local(Math.min(W - 46, bx + 70 * k) + shake, by - 70 * k, 1, () => { g.rotate(-.08); ink(RR(-40, -15, 80, 30, 6), CREAM, CREAMS, 3); words('Wheee!', 0, 1, 16, RED, 700); });
     }
