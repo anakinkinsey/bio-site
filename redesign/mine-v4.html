@@ -1136,7 +1136,13 @@ function australia() {
 let aus = false, digP = 0, cut = null;
 // a little extra scroll past the last cave sets it off
 const DIG = .12, CUT = 2.6;
-const digDepth = () => U ? clamp((scrollY / U - SKY - MINE) / DIG) : 0;
+// how far into that last stretch you are, measured against the real end of the page
+// (a phone's address bar hiding makes the window taller and the page's end come sooner)
+const digDepth = () => {
+  if (!U) return 0;
+  const start = (SKY + MINE) * U, end = document.documentElement.scrollHeight - innerHeight;
+  return end <= start ? 0 : clamp((scrollY - start) / (end - start));
+};
 // tapping the sign, the cart ride and scrolling to the end all play the same cutscene
 function enterAus() {
   if (aus || cut) return;
@@ -1313,7 +1319,7 @@ function frame(ms) {
   lw = narrow ? 1.6 : 2;
   soundscape();
 
-  if (!aus && !cut && digDepth() > .995) enterAus();
+  if (!aus && !cut && digDepth() > .97) enterAus();
   document.body.classList.toggle('film', !!cut);
   if (cut) {
     cutscene(t);
@@ -1399,7 +1405,9 @@ function size() {
   W = width; H = innerHeight; narrow = W < 820;
   dpr = d; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   // keep the scroll unit steady when a phone's address bar slides in and out
-  if (turned) { U = H; document.getElementById('track').style.height = (SKY + MINE + DIG + 1) * U + 'px'; goTo(here); cam = here; }
+  // the page is always exactly long enough to scroll to the end of the dig, whatever the window does
+  document.getElementById('track').style.height = (SKY + MINE + DIG) * (turned ? H : U) + H + 'px';
+  if (turned) { U = H; goTo(here); cam = here; }
   if (still) frame(0);
 }
 history.scrollRestoration = 'manual';
