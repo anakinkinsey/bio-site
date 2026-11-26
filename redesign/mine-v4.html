@@ -1159,23 +1159,35 @@ function digging() {
     const x = r() * W, v = .6 + r(), y = H - ((p * v * 1.5 + r()) % 1.1) * H, rr = 4 + r() * 10;
     ink(EE(x, y, rr, rr * .8), ['#985c40', '#77463f', '#b8774c'][i % 3], null);
   }
-  const R = Math.min(W * .34, H * .24), cx = W / 2 + shake, cy = H * .44;
-  glow(cx, cy, R * 1.5, '124,198,232', .35);
-  ink(CC(cx, cy, R), '#7cc6e8', '#5aa6cc', R * .12);
-  const blob = pts => ink(() => { pts.forEach(([x, y], i) => i ? g.lineTo(cx + x * R, cy + y * R) : g.moveTo(cx + x * R, cy + y * R)); g.closePath(); }, '#93c278', '#79a965', R * .05);
-  blob([[-.6, -.5], [-.25, -.8], [.15, -.74], [.12, -.46], [-.08, -.3], [-.3, -.36], [-.52, -.26]]);
-  blob([[-.8, .05], [-.55, -.04], [-.46, .28], [-.62, .5], [-.78, .34]]);
-  blob([[.5, -.4], [.8, -.3], [.82, .02], [.6, .1], [.46, -.12]]);
-  blob([[.12, .5], [.44, .42], [.6, .56], [.52, .74], [.24, .76], [.1, .62]]);
-  const A = [cx - .12 * R, cy - .52 * R], B = [cx + .34 * R, cy + .6 * R], P = [lerp(A[0], B[0], p), lerp(A[1], B[1], p)];
-  g.setLineDash([7, 6]); line([A, P], 3.5, RED); g.setLineDash([]);
-  ink(CC(A[0], A[1], 5), RED, null);
-  // the digger, a hard hat on the end of the tunnel
+  // the Earth cut in half, like the mine: crust, mantle, core, and Australia on the far side
+  const R = Math.min(W * .34, H * .25), cx = W / 2 + shake, cy = H * .45;
+  const LAYERS = [[1, '#985c40', '#77463f', 'crust'], [.9, '#e0604a', '#b8473a', 'mantle'], [.55, GOLD, GOLDS, 'outer core'], [.28, '#fff1c4', '#f5d98a', 'inner core']];
+  glow(cx, cy, R * 1.45, '255,170,110', .3);
+  LAYERS.forEach(([k, c, s]) => ink(CC(cx, cy, R * k), c, s, R * k * .1));
+  // grass on top where you started, red dirt underneath where you're going
+  ink(() => { g.moveTo(cx - R * .5, cy - R * .87); g.arc(cx, cy, R, -Math.PI * .67, -Math.PI * .33); g.arc(cx, cy, R * .95, -Math.PI * .34, -Math.PI * .66, true); g.closePath(); }, '#93c278', null, 0);
+  ink(() => { g.moveTo(cx + R * .5, cy + R * .87); g.arc(cx, cy, R, Math.PI * .33, Math.PI * .67); g.arc(cx, cy, R * .95, Math.PI * .66, Math.PI * .34, true); g.closePath(); }, '#e0874c', null, 0);
+  const A = [cx, cy - R], B = [cx, cy + R], P = [cx, lerp(A[1], B[1], p)];
+  // the mine's tower up top, and a gum tree hanging off the bottom
+  const keep = lw; lw = keep * .8;
+  beam(cx - 9, A[1], cx - 4, A[1] - 26, 2.5, WOOD); beam(cx + 9, A[1], cx + 4, A[1] - 26, 2.5, WOOD);
+  ink(PP([[cx - 10, A[1] - 24], [cx, A[1] - 34], [cx + 10, A[1] - 24]]), RED, null);
+  beam(cx + 30, B[1] - 3, cx + 30, B[1] + 18, 3, '#efe6d8'); ink(CC(cx + 30, B[1] + 24, 10), '#8fa86a', null);
+  lw = keep;
+  g.setLineDash([7, 6]); line([A, P], 3.5, CREAM); g.setLineDash([]);
+  // the digger, a hard hat on the end of the tunnel, getting sweaty near the middle
+  const layer = LAYERS.filter(([k]) => Math.abs(P[1] - cy) < R * k).pop(), hot = layer && layer[3].includes('core');
+  if (hot) glow(P[0], P[1], 26, '255,250,220', .7);
   local(P[0], P[1], 1, () => { g.rotate(Math.sin(now * 20) * .2); ink(() => { g.moveTo(-11, 2); g.arc(0, 2, 11, Math.PI, 0); g.closePath(); }, GOLD, GOLDS, 2); ink(RR(-14, 0, 28, 5, 2), GOLD, null); });
-  words('you are here', A[0], A[1] - 20, 13, CREAM);
-  words('Australia', B[0], B[1] + 22, 14, LINE);
-  if (byScroll > byTime) words(byScroll > .9 ? 'Almost there…' : 'Keep scrolling to dig through ↓', W / 2, cy + R + 56, narrow ? 14 : 16, CREAM);
-  else words('Digging…', W / 2, cy + R + 56, narrow ? 14 : 16, CREAM);
+  if (layer && p > .02 && p < .98) {
+    const txt = layer[3] === 'inner core' ? 'inner core: hot!' : layer[3], tw = txt.length * 8 + 18, lx = P[0] + 24;
+    ink(RR(lx, P[1] - 12, tw, 24, 4), CREAM, null);
+    words(txt, lx + tw / 2, P[1], 13, LINE);
+  }
+  words('you are here', A[0], A[1] - 46, 13, CREAM);
+  words('Australia', B[0], B[1] + 50, 14, GOLD);
+  if (byScroll > byTime) words(byScroll > .9 ? 'Almost there…' : 'Keep scrolling to dig through ↓', W / 2, cy + R + 86, narrow ? 14 : 16, CREAM);
+  else words('Digging…', W / 2, cy + R + 86, narrow ? 14 : 16, CREAM);
   g.globalAlpha = 1;
 }
 function kangaroo(t, gy) {
