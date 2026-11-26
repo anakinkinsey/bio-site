@@ -47,6 +47,8 @@ button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 #toast.on{opacity:1;translate:-50% 0}
 #found{position:fixed;left:14px;bottom:14px;z-index:2;background:var(--paper);border:1.5px solid var(--ink);border-radius:3px;padding:7px 11px;font-size:14px;rotate:-1deg}
 #found b{color:var(--red)}
+#found.done{background:#f2b84b;font-weight:700;rotate:-2deg}
+#again{background:none;border:0;border-bottom:1.5px solid var(--ink);padding:0;margin-left:6px;font-size:14px}
 #close{position:absolute;right:12px;top:12px;width:32px;height:32px;border:0;background:none;font:400 26px/1 'Young Serif',serif}
 @media (max-width:819px){
   #title{padding:22px 20px 18px}
@@ -165,7 +167,14 @@ function hot(id, x, y, r, extra) {
   hots.push({id, extra, x: (m.a * x + m.c * y + m.e) / dpr, y: (m.b * x + m.d * y + m.f) / dpr, r: r * Math.hypot(m.a, m.b) / dpr});
 }
 function hit(x, y) { for (let i = hots.length - 1; i >= 0; i--) { const h = hots[i]; if (Math.hypot(x - h.x, y - h.y) < h.r) return h; } }
-function count() { foundEl.innerHTML = `Secrets found: <b>${found.size}</b>/${TOTAL}`; }
+function count() {
+  const all = found.size === TOTAL;
+  foundEl.classList.toggle('done', all);
+  foundEl.innerHTML = all ? `${TOTAL}/${TOTAL} · <button type="button" id="again" aria-label="All secrets found. Fireworks again">Fireworks!</button>` : `Secrets found: <b>${found.size}</b>/${TOTAL}`;
+  if (all) document.getElementById('again').onclick = e => { e.stopPropagation(); celebrate(); };
+}
+// finding everything sets off fireworks, wherever you are
+function celebrate() { now = performance.now() / 1000; fx.all = now; if (still) frame(0); }
 function poke(h) {
   now = performance.now() / 1000;
   fx[h.id] = now;
@@ -174,6 +183,7 @@ function poke(h) {
   found.add(h.id);
   try { localStorage.setItem('ak-secrets', JSON.stringify([...found])); } catch {}
   count();
+  if (first && found.size === TOTAL) celebrate();
   toastEl.textContent = EGGS[h.id] + (first && found.size === TOTAL ? ' You found them all!' : '');
   toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2200);
   if (h.id === 'mail') show(THINGS.find(o => o.sign));
@@ -234,7 +244,7 @@ const scaleNow = () => { const m = g.getTransform(); sc = Math.hypot(m.a, m.b) /
 // wobble as it drifts or scrolls instead of crawling
 const J = (x, y) => { const f = .03 * sc, a = WOB / sc, u = x - ox, v = y - oy; return [x + a * noise(u * f + boil, v * f), y + a * noise(u * f + 40, v * f + boil)]; };
 const put = (x, y) => { const [X, Y] = J(x, y); O.lineTo(X, Y); };
-const along = (at, len) => { const n = Math.max(2, Math.min(240, Math.ceil(len * sc / 7))); for (let i = 1; i <= n; i++) put(...at(i / n)); };
+const along = (at, len, least = 2) => { const n = Math.max(least, Math.min(240, Math.ceil(len * sc / 7))); for (let i = 1; i <= n; i++) put(...at(i / n)); };
 g.beginPath = () => { O.beginPath(); cur = first = null; fresh = true; scaleNow(); };
 g.moveTo = (x, y) => { scaleNow(); if (fresh) { ox = x; oy = y; fresh = false; } const [X, Y] = J(x, y); O.moveTo(X, Y); cur = first = [x, y]; };
 g.lineTo = (x, y) => {
@@ -257,7 +267,7 @@ g.ellipse = (cx, cy, rx, ry, rot, a0, a1, ccw) => {
   s = s >= T ? T : ((s % T) + T) % T; if (ccw) s = -s;
   const c = Math.cos(rot), si = Math.sin(rot), at = a => { const ex = rx * Math.cos(a), ey = ry * Math.sin(a); return [cx + ex * c - ey * si, cy + ex * si + ey * c]; };
   const [sx, sy] = at(a0); cur ? g.lineTo(sx, sy) : g.moveTo(sx, sy);
-  along(t => at(a0 + s * t), Math.abs(s) * Math.max(rx, ry)); cur = at(a0 + s);
+  along(t => at(a0 + s * t), Math.abs(s) * Math.max(rx, ry), Math.ceil(Math.abs(s) * 2.5)); cur = at(a0 + s);
 };
 g.arc = (cx, cy, r, a0, a1, ccw) => g.ellipse(cx, cy, r, r, 0, a0, a1, ccw);
 g.roundRect = (x, y, w, h, r = 0) => {
@@ -425,6 +435,11 @@ function hiker(t) {
   const [x, y] = at(u), face = up || summit ? 1 : -1, moving = !summit && !still;
   const hop = since('hiker') < .7 ? Math.sin(Math.PI * since('hiker') / .7) * 10 : 0;
   const s = Math.max(16, Math.min(24, H * .028)), step = moving ? Math.sin(t * 6) : 0;
+  if (found.size === TOTAL) local(B[0], B[1], s / 46, () => {
+    const f = Math.sin(t * 4) * 3;
+    line([[0, 2], [0, -62]], lw * 1.4);
+    ink(PP([[1, -62], [30, -55 + f], [1, -47]]), RED, null);
+  });
   local(x, y - hop, s / 46, () => {
     hot('hiker', 0, -22, 48);
     g.scale(face, 1);
@@ -882,6 +897,48 @@ function liftCage(x, y, k, t) {
   });
 }
 
+// ---------- the bottom of the shaft: keep digging and you reach Australia ----------
+function australia() {
+  const alt = -3.68, y = py(alt);
+  if (y < -80 || y > H + 80) return;
+  const w = narrow ? 150 : 196, x = Math.max(w / 2 + 10, Math.min(W - w / 2 - 10, shaftAt(alt)));
+  local(x, y, 1, () => {
+    g.rotate(-.03);
+    ink(RR(-w / 2, -26, w, 46, 4), WOOD, WOODS, 4);
+    for (const nx of [-w / 2 + 9, w / 2 - 9]) ink(CC(nx, -3, 2.6), '#6d4026', null);
+    words('AUSTRALIA ↓', 0, -9, narrow ? 17 : 20, LINE, 700);
+    words('keep digging', 0, 9, narrow ? 12 : 13, '#5a3a22', 700);
+    // the Australians, of course, write upside down
+    g.translate(6, 46); g.rotate(Math.PI + .07);
+    ink(RR(-48, -16, 96, 32, 4), CREAM, CREAMS, 3);
+    words('G’DAY!', 0, 1, narrow ? 16 : 18, RED, 700);
+  });
+}
+
+// ---------- fireworks: inked bursts across the screen for finding everything ----------
+function fireworks() {
+  const s = since('all');
+  if (s > 8 || still) return;
+  const r = rand(99), cols = [RED, GOLD, TEAL, PINK, '#8fd0ff'];
+  for (let i = 0; i < 16; i++) {
+    const t0 = i * .4 + r() * .25, x = W * (.1 + r() * .8), y = H * (.12 + r() * .38), col = cols[i % cols.length];
+    const n = 9 + Math.floor(r() * 5), big = (narrow ? 55 : 90) * (.7 + r() * .6), u = s - t0;
+    if (u < 0 || u > 2) continue;
+    if (u < .55) { // the rocket going up
+      const k = 1 - (1 - u / .55) ** 2, yy = lerp(H + 20, y, k);
+      beam(x, yy, x - 3, yy + 22, 2.5, col); continue;
+    }
+    const v = (u - .55) / 1.45, e = 1 - (1 - v) ** 3, fall = v * v * 26;
+    g.globalAlpha = clamp(1.5 - v * 1.5);
+    for (let j = 0; j < n; j++) {
+      const a = j / n * Math.PI * 2 + i, r0 = big * e * .4, r1 = big * e;
+      beam(x + Math.cos(a) * r0, y + Math.sin(a) * r0 + fall * .6, x + Math.cos(a) * r1, y + Math.sin(a) * r1 + fall, 3, col);
+      const keep = lw; lw = 1.4; ink(CC(x + Math.cos(a) * (r1 + 8), y + Math.sin(a) * (r1 + 8) + fall, 3), col, null); lw = keep;
+    }
+    g.globalAlpha = 1;
+  }
+}
+
 // ---------- draw ----------
 function frame(ms) {
   if (!U) { size(); if (!U) { if (!still) requestAnimationFrame(frame); return; } }
@@ -895,6 +952,7 @@ function frame(ms) {
   sky(t);
   land(t);
   underground(t);
+  australia();
   headframe(t);
   signpost(t);
 
@@ -910,6 +968,7 @@ function frame(ms) {
   const k = Math.min(1, shaftW() / 120);
   if (e > 0) { g.globalAlpha = e; liftCage(bx, by, k, t); g.globalAlpha = 1; }
 
+  fireworks();
   g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
 
   // a little glint now and then on things nobody has found yet
