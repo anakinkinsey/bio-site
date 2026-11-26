@@ -225,7 +225,7 @@ let riding = null;
 function ride(from, dig) {
   const end = -(MINE + DIG);
   if (still) { scrollTo(0, (SKY - end) * U); return frame(0); }
-  riding = {from, dig, start: performance.now() / 1000, len: dig ? 1.8 : Math.max(1.6, (from - end) * 1.1)};
+  riding = {from, dig, start: performance.now() / 1000, len: dig ? .7 :Math.max(1.6, (from - end) * 1.1)};
   const step = () => {
     if (!riding) return;
     const u = clamp((performance.now() / 1000 - riding.start) / riding.len), e = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2;
@@ -1127,7 +1127,7 @@ function australia() {
 // ---------- Australia: dig through the bottom and come out the other side, upside down ----------
 let aus = false, digP = 0;
 // past the bottom of the mine there's extra scroll: keep going and you tunnel through the Earth
-const DIG = .7;
+const DIG = .25;
 const digDepth = () => U ? clamp((scrollY / U - SKY - MINE) / DIG) : 0;
 // tapping the sign digs on down by itself
 function enterAus() {
@@ -1179,7 +1179,7 @@ function kangaroo(t, gy) {
 }
 function outback(t) {
   // the Australians, of course, live upside down: the world turns over as you arrive
-  const flip = still ? 1 : ease(clamp((since('aus') - .2) / 1));
+  const flip = still ? 1 : ease(clamp((since('aus') - .15) / .6));
   g.save(); g.translate(W / 2, H / 2); g.rotate(Math.PI * flip); g.translate(-W / 2, -H / 2);
   const gy = H * .62, BANDS = 7;
   for (let i = 0; i < BANDS; i++) { g.fillStyle = mix('#5fb4e0', '#f7d9a6', i / (BANDS - 1)); g.fillRect(0, Math.floor(gy * i / BANDS), W, Math.ceil(gy / BANDS) + 1); }
@@ -1272,12 +1272,12 @@ function frame(ms) {
     const [hx, hy] = outback(t);
     fireworks();
     const s = since('aus');
-    if (s < .6 && !still) { g.fillStyle = `rgba(30,20,28,${.9 * (1 - s / .6)})`; g.fillRect(0, 0, W, H); }
+    if (s < .35 && !still) { g.fillStyle = `rgba(30,20,28,${.9 * (1 - s / .35)})`; g.fillRect(0, 0, W, H); }
     g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
     sparkle();
     title.style.visibility = 'hidden'; home.hidden = true;
     THINGS.forEach(o => { o.el.style.visibility = 'hidden'; });
-    digHome.hidden = !still && since('aus') < 1.3;
+    digHome.hidden = !still && since('aus') < .8;
     digHome.style.left = Math.max(90, Math.min(W - 90, hx)) + 'px'; digHome.style.top = hy + 52 + 'px';
     if (!still) requestAnimationFrame(frame);
     return;
