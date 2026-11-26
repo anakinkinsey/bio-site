@@ -31,6 +31,7 @@ button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 #home[hidden],#dig-home[hidden]{display:none}
 #dig-home{position:fixed;z-index:2;translate:-50% -50%;rotate:178deg;background:var(--paper);border:1.5px solid var(--ink);padding:8px 12px;border-radius:3px;white-space:nowrap}
 #dig-home:hover{color:var(--red)}
+body.film #found,body.film #sound,body.film #toast{visibility:hidden}
 #sound{position:fixed;right:16px;bottom:62px;z-index:2;background:var(--paper);border:1.5px solid var(--ink);padding:6px 10px;border-radius:3px;rotate:-1.5deg;font-size:13px}
 #sound[aria-pressed=true]{background:var(--ink);color:var(--cream)}
 #sound:hover{color:var(--red)}#sound[aria-pressed=true]:hover{color:#f2b84b}
@@ -246,6 +247,8 @@ addEventListener('keydown', e => {
 });
 for (const ev of ['wheel', 'touchstart']) addEventListener(ev, () => { riding = null; }, {passive: true});
 cv.addEventListener('click', e => {
+  // a tap during the cutscene skips to the end
+  if (cut) { cut.start = performance.now() / 1000 - CUT; return; }
   const h = hit(e.clientX, e.clientY);
   if (!h) return;
   e.stopPropagation(); shut();
@@ -331,8 +334,7 @@ function soundscape() {
   if (aus && chance(.09)) sfx.kookaburra();
   if (riding && t - sound.clack > .14) { sound.clack = t; sfx.clack(); }
   // scrape and rumble while you tunnel
-  const deep = aus ? 0 : digDepth();
-  if (deep > 0 && t - sound.clack > .22 - deep * .1) { sound.clack = t; hiss(.12, {vol: .06 + deep * .1, freq: 260 + Math.random() * 200}); }
+  if (cut && t - sound.clack > .09) { sound.clack = t; hiss(.12, {vol: .14, freq: 220 + Math.random() * 260}); }
 }
 
 // ---------- drawing kit: ink outline, flat fill, one shade ----------
@@ -1081,14 +1083,20 @@ function balloon(x, y, s, t) {
     ink(PP([[27, 96], [48, 101], [27, 108]]), TEAL, null);
   });
 }
-function liftCage(x, y, k, t) {
-  // the cable hangs from the winding wheel and follows the shaft as it bends
+function liftCage(x, y, k, t, cable = true) {
+  if (cable) cableTo(x, y, k);
+  local(x, y, k, () => cageBody(t));
+}
+// the cable hangs from the winding wheel and follows the shaft as it bends
+function cableTo(x, y, k) {
   const gy = py(GROUND), top = Math.max(-10, gy - Math.min(H * .23, 210) - 20), end = y - 66 * k;
   const mid = yy => yy < gy ? shaftX() : shaftAt(1 + cam - yy / H), off = x - mid(end), pts = [];
   for (let yy = top; yy < end; yy += 14) pts.push([mid(yy) + off * clamp((yy - top) / Math.max(1, end - top)) ** 3, yy]);
   pts.push([x, end]);
   if (pts.length > 1) line(pts, 2.5, '#cfc8de');
-  local(x, y, k, () => {
+}
+function cageBody(t) {
+  {
     ink(RR(-50, -54, 100, 112, 8), '#3a3150', null);
     glow(0, 12, 46, '255,214,140', .55);
     // a lantern inside, and a hard hat hung on a hook
@@ -1101,7 +1109,7 @@ function liftCage(x, y, k, t) {
     for (const y_ of [-14, 22]) line([[-42, y_], [42, y_]], lw * .7, 'rgba(255,240,220,.18)');
     ink(RR(-58, -68, 116, 16, 5), RED, REDS, 3);
     ink(RR(-54, 46, 108, 16, 4), WOOD, WOODS, 3);
-  });
+  }
 }
 
 // ---------- the bottom of the shaft: keep digging and you reach Australia ----------
@@ -1125,14 +1133,58 @@ function australia() {
 }
 
 // ---------- Australia: dig through the bottom and come out the other side, upside down ----------
-let aus = false, digP = 0;
-// past the bottom of the mine there's extra scroll: keep going and you tunnel through the Earth
-const DIG = .25;
+let aus = false, digP = 0, cut = null;
+// a little extra scroll past the last cave sets it off
+const DIG = .12, CUT = 2.6;
 const digDepth = () => U ? clamp((scrollY / U - SKY - MINE) / DIG) : 0;
-// tapping the sign digs on down by itself
+// tapping the sign, the cart ride and scrolling to the end all play the same cutscene
 function enterAus() {
-  if (aus || riding) return;
-  shut(); sfx.dig(); ride(wanted(), true);
+  if (aus || cut) return;
+  shut(); riding = null;
+  if (still) return arrive();
+  cut = {start: performance.now() / 1000};
+  document.body.style.overflow = 'hidden';
+  sfx.dig(); setTimeout(sfx.dig, 900);
+}
+// the cutscene: black bars slide in, the lift plunges through the rock, past the hot middle, and bursts out
+function cutscene(t) {
+  const s = now - cut.start, u = clamp(s / CUT);
+  if (s >= CUT) { cut = null; arrive(); return; }
+  const shake = Math.sin(now * 53) * 4 * (u < .9 ? 1 : 0), dive = H * 7 * (u * u * (1.6 - .6 * u));
+  g.save(); g.translate(shake, Math.cos(now * 41) * 2);
+  // rock rushing up: brown, red, the glowing core, red, then the red dirt of the other side
+  const ROCK = ['#573844', '#3e2c41', '#7a2e2e', '#c4453a', '#f2b84b', '#fff1c4', '#f2b84b', '#c4453a', '#7a2e2e', '#985c40', '#e0874c'];
+  const band = H * .7, first = Math.floor(dive / band);
+  for (let j = first; j <= first + Math.ceil(H / band) + 1; j++) {
+    const y0 = j * band - dive, col = ROCK[Math.min(ROCK.length - 1, Math.max(0, Math.floor(j / (7 * H / band) * ROCK.length)))];
+    g.fillStyle = col; g.fillRect(-10, y0, W + 20, band + 1);
+    const pts = []; for (let x = -10; x <= W + 10; x += 16) pts.push([x, y0 + Math.sin(x * .03 + j) * 8]);
+    line(pts, lw, 'rgba(43,35,64,.45)');
+  }
+  // streaks of grit flying past
+  const r = rand(512);
+  for (let i = 0; i < 26; i++) { const x = r() * W, y = ((r() * H * 3 - dive * (1.4 + r())) % (H + 120) + H + 120) % (H + 120) - 60, len = 30 + r() * 70; line([[x, y], [x, y + len]], 2.5, 'rgba(255,246,230,.35)'); }
+  // the shaft, its ladder whizzing by, and the lift in the middle
+  const sw = shaftW(), cx = W / 2;
+  g.fillStyle = '#1e141c'; g.fillRect(cx - sw / 2, -10, sw, H + 20);
+  line([[cx - sw / 2, -10], [cx - sw / 2, H + 10]], lw * 1.5); line([[cx + sw / 2, -10], [cx + sw / 2, H + 10]], lw * 1.5);
+  for (let y = -(dive % 110); y < H + 20; y += 110) beam(cx - sw / 2 - 10, y, cx + sw / 2 + 10, y, 6, WOOD);
+  const k = Math.min(1, sw / 120), cy = H * .46;
+  line([[cx, -10], [cx, cy - 66 * k]], 2.5, '#cfc8de');
+  const core = clamp(1 - Math.abs(u - .48) / .16);
+  if (core) glow(cx, cy, 140, '255,230,150', .8 * core);
+  liftCage(cx, cy, k, t, false);
+  g.restore();
+  // the burst out the other side
+  if (u > .86) { g.fillStyle = `rgba(255,246,230,${clamp((u - .86) / .14)})`; g.fillRect(0, 0, W, H); }
+  bars(ease(clamp(s / .35)), u < .3 ? 'Keep digging…' : u < .64 ? 'Hot, hot, hot!' : 'Almost there…');
+}
+// letterbox bars, the way a film does it, with a caption in the bottom one
+function bars(k, caption) {
+  const bh = Math.round(H * .11 * k);
+  if (bh < 1) return;
+  g.fillStyle = '#120c12'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh);
+  if (caption) { g.globalAlpha = k; words(caption, W / 2, H - bh / 2, narrow ? 15 : 18, CREAM, 700); g.globalAlpha = 1; }
 }
 function arrive() {
   if (aus) return;
@@ -1147,18 +1199,13 @@ function leaveAus() {
   goTo(-MINE); cam = -MINE;
   if (still) frame(0);
 }
-// past the sign the shaft just keeps going: the rock gets hot, bits crumble, and you break through
+// a warm glow from below as you near the end of the shaft
 function digging() {
   const p = digP = digDepth();
   if (p <= 0) return;
-  const heat = g.createLinearGradient(0, H, 0, H * (1 - p * 1.2));
-  heat.addColorStop(0, `rgba(255,120,60,${.7 * p})`); heat.addColorStop(1, 'rgba(255,120,60,0)');
+  const heat = g.createLinearGradient(0, H, 0, H * .5);
+  heat.addColorStop(0, `rgba(255,120,60,${.5 * p})`); heat.addColorStop(1, 'rgba(255,120,60,0)');
   g.fillStyle = heat; g.fillRect(0, 0, W, H);
-  const r = rand(404);
-  for (let i = 0; i < 18; i++) {
-    const x = r() * W, v = .5 + r(), y = ((now * v * .5 + r()) % 1) * H, rr = 3 + r() * 6;
-    g.globalAlpha = clamp(p * 3); ink(EE(x, y, rr, rr * .8), ['#985c40', '#77463f', '#b8774c'][i % 3], null); g.globalAlpha = 1;
-  }
 }
 function kangaroo(t, gy) {
   const C = '#c98a5a', S = '#a86d43', boing = since('roo') < 1.2;
@@ -1266,13 +1313,24 @@ function frame(ms) {
   lw = narrow ? 1.6 : 2;
   soundscape();
 
-  if (!aus && digDepth() > .995 && cam < -MINE - DIG * .97) { riding = null; arrive(); }
+  if (!aus && !cut && digDepth() > .995) enterAus();
+  document.body.classList.toggle('film', !!cut);
+  if (cut) {
+    cutscene(t);
+    g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
+    title.style.visibility = 'hidden'; home.hidden = true;
+    THINGS.forEach(o => { o.el.style.visibility = 'hidden'; });
+    if (!still) requestAnimationFrame(frame);
+    return;
+  }
   if (aus) {
     g.fillStyle = '#1e141c'; g.fillRect(0, 0, W, H);
     const [hx, hy] = outback(t);
     fireworks();
     const s = since('aus');
-    if (s < .35 && !still) { g.fillStyle = `rgba(30,20,28,${.9 * (1 - s / .35)})`; g.fillRect(0, 0, W, H); }
+    // out of the white flash, and the film bars slide away
+    if (s < .4 && !still) { g.fillStyle = `rgba(255,246,230,${1 - s / .4})`; g.fillRect(0, 0, W, H); }
+    if (!still) bars(1 - ease(clamp((s - .3) / .5)));
     g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
     sparkle();
     title.style.visibility = 'hidden'; home.hidden = true;
