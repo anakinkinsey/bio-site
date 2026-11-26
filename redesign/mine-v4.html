@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anakin Kinsey</title>
+<meta name="description" content="Anakin Kinsey, site reliability engineer in Conway, South Carolina. Explore side projects in the sky and a resume down the mine.">
+<link rel="alternate" type="text/html" href="plain.html" title="Plain-text version">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Courier+Prime:wght@400;700&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -22,6 +24,8 @@ h1{font-size:clamp(54px,6.2vw,88px);letter-spacing:-.01em}
 button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 .ways button,#home{background:none;border:0;border-bottom:2px solid var(--ink);padding:4px 2px;border-radius:0}
 .ways button{margin-right:14px}
+.plain{display:inline-block;margin-top:14px;font:400 13px 'Courier Prime',monospace;color:inherit;opacity:.75;text-underline-offset:3px}
+.plain:hover{opacity:1;color:var(--red)}
 .ways button:hover,#home:hover{color:var(--red);border-color:var(--red)}
 #home{position:fixed;right:16px;bottom:14px;z-index:2;background:var(--paper);border:1.5px solid var(--ink);padding:8px 12px;border-radius:3px;rotate:1deg}
 #home[hidden]{display:none}
@@ -43,7 +47,7 @@ button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 #note .when{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
 #note p+p{margin-top:8px}
 #note a{color:inherit;margin-right:14px;text-underline-offset:4px;text-decoration-thickness:1.5px;text-decoration-style:wavy;text-decoration-color:var(--red)}
-#toast{position:fixed;left:50%;top:18px;translate:-50% -20px;rotate:-1deg;opacity:0;background:var(--ink);color:var(--cream);font-weight:700;font-size:15px;padding:8px 14px;border-radius:2px;z-index:4;pointer-events:none;transition:opacity .25s,translate .25s;white-space:nowrap}
+#toast{position:fixed;left:50%;top:18px;translate:-50% -20px;rotate:-1deg;opacity:0;background:var(--ink);color:var(--cream);font-weight:700;font-size:15px;padding:8px 14px;border-radius:2px;z-index:4;pointer-events:none;transition:opacity .25s,translate .25s;width:max-content;max-width:calc(100vw - 28px);text-align:center}
 #toast.on{opacity:1;translate:-50% 0}
 #found{position:fixed;left:14px;bottom:14px;z-index:2;background:var(--paper);border:1.5px solid var(--ink);border-radius:3px;padding:7px 11px;font-size:14px;rotate:-1deg}
 #found b{color:var(--red)}
@@ -63,7 +67,9 @@ button{font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 <main>
   <div id="title"><h1>Anakin<br>Kinsey</h1><p>I'm a site reliability engineer in Conway, South Carolina.</p>
     <div class="ways"><button type="button" data-go="1.05">↑ Side projects</button><button type="button" data-go="-0.95">↓ Resume</button></div>
+    <a class="plain" href="plain.html">Skip to the plain version →</a>
   </div>
+  <noscript><p style="position:fixed;inset:auto 0 40%;text-align:center"><a href="plain.html">Read the plain-text version</a></p></noscript>
   <div id="spots"></div>
 </main>
 <button id="home" type="button" data-go="0" hidden>Back to ground</button>
@@ -99,6 +105,13 @@ const THINGS = [
   {label:'Resume PDF', alt:-3.5, side:-1, chest:true, when:'The whole thing', name:'My resume', text:['Everything on one page.'], links:[['Open the PDF','../app/static/files/resume.pdf']]}
 ];
 const MOON = {alt:3.55, x:.68, nx:.5};
+// the real world leaks in: tonight's moon phase and the visitor's season (try ?season=winter)
+const ASK = new URLSearchParams(location.search);
+let phase = ((Date.now() / 864e5 - 10962.76) / 29.530588853 % 1 + 1) % 1;
+if (ASK.has('moon')) phase = +ASK.get('moon') % 1;
+const PHASES = [[.03, 'new moon'], [.22, 'waxing crescent'], [.28, 'first quarter moon'], [.47, 'waxing gibbous moon'], [.53, 'full moon'], [.72, 'waning gibbous moon'], [.78, 'last quarter moon'], [.97, 'waning crescent'], [1, 'new moon']];
+const phaseName = PHASES.find(([p]) => phase < p)[1];
+let season = ASK.get('season') || ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][new Date().getMonth()];
 const px = t => W * (narrow ? t.nx : t.x);
 const py = alt => H * (1 - alt + cam);
 const shaftW = () => narrow ? W * .2 : Math.min(190, W * .15);
@@ -152,8 +165,8 @@ function place() {
 const EGGS = {
   sun: 'The sun found its sunglasses.', birds: 'Shoo!', rain: 'A tiny rain cloud.', mail: 'You’ve got mail.',
   mole: 'You woke the mole.', beacon: 'Incident resolved.', rack: 'Blinkenlights.', fossil: 'Not quite a fossil.',
-  gears: 'Full steam ahead.', cap: 'Caps off!', chest: 'Treasure!', moon: 'Make a wish.',
-  hiker: 'Hello from up here!'
+  gears: 'Full steam ahead.', cap: 'Caps off!', chest: 'Treasure!', moon: `Make a wish on tonight’s ${phaseName}.`,
+  hiker: 'Hello from up here!', cart: 'All aboard! Next stop: the bottom.'
 };
 const TOTAL = Object.keys(EGGS).length;
 let found;
@@ -187,8 +200,33 @@ function poke(h) {
   toastEl.textContent = EGGS[h.id] + (first && found.size === TOTAL ? ' You found them all!' : '');
   toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2200);
   if (h.id === 'mail') show(THINGS.find(o => o.sign));
+  if (h.id === 'cart') ride(wanted());
   if (still) frame(0);
 }
+// the mine cart ride: a rattly trip from wherever you are down to the very bottom
+let riding = null;
+function ride(from) {
+  if (still) return goTo(-MINE);
+  riding = {from, start: performance.now() / 1000, len: Math.max(1.6, (from + MINE) * 1.1)};
+  const step = () => {
+    if (!riding) return;
+    const u = clamp((performance.now() / 1000 - riding.start) / riding.len), e = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2;
+    goTo(lerp(riding.from, -MINE, e));
+    if (u < 1) requestAnimationFrame(step); else riding = null;
+  };
+  step();
+}
+// and the old cheat code rides the whole way, moon to bottom
+const KONAMI = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a'.split(' ');
+let typed = 0;
+addEventListener('keydown', e => {
+  typed = e.key === KONAMI[typed] ? typed + 1 : e.key === KONAMI[0] ? 1 : 0;
+  if (typed < KONAMI.length) return;
+  typed = 0; goTo(SKY); cam = SKY;
+  toastEl.textContent = 'Cheat code! Hold on tight.'; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2200);
+  setTimeout(() => ride(SKY), 400);
+});
+for (const ev of ['wheel', 'touchstart']) addEventListener(ev, () => { riding = null; }, {passive: true});
 cv.addEventListener('click', e => { const h = hit(e.clientX, e.clientY); if (h) { e.stopPropagation(); shut(); poke(h); } });
 cv.addEventListener('pointermove', e => { cv.style.cursor = hit(e.clientX, e.clientY) ? 'pointer' : ''; });
 count();
@@ -356,6 +394,15 @@ function sky(t) {
     [[-.45, -.35, .16], [.38, .4, .2], [.5, -.38, .09], [-.3, .55, .1], [.05, .02, .07]].forEach(([dx, dy, r]) => {
       const keep = lw; lw = keep * .8; ink(CC(mx + dx * mr, my + dy * mr, r * mr), '#efdcb8', '#e0c79b', r * mr * .3); lw = keep;
     });
+    // tonight's phase: the dark side is a half disc plus the terminator's ellipse
+    const k = Math.cos(phase * Math.PI * 2), side = phase < .5 ? -1 : 1;
+    if (k > -.96) {
+      g.beginPath();
+      for (let i = 0; i <= 24; i++) { const s = -1 + i / 12, hw = mr * Math.sqrt(Math.max(0, 1 - s * s)); i ? g.lineTo(mx + side * hw, my + s * mr) : g.moveTo(mx + side * hw, my + s * mr); }
+      for (let i = 24; i >= 0; i--) { const s = -1 + i / 12, hw = mr * Math.sqrt(Math.max(0, 1 - s * s)); g.lineTo(mx - side * k * hw, my + s * mr); }
+      g.closePath(); g.fillStyle = 'rgba(38,36,78,.84)'; g.fill();
+      g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.lineWidth = lw; g.strokeStyle = LINE; g.stroke();
+    }
   }
 
   // clouds at every height, drifting, tinted by the hour
@@ -440,32 +487,61 @@ function hiker(t) {
     line([[0, 2], [0, -62]], lw * 1.4);
     ink(PP([[1, -62], [30, -55 + f], [1, -47]]), RED, null);
   });
+  // each trip up has its own mood: a wave, a photo, a snack, or a slip on the way down
+  const mood = ['wave', 'photo', 'snack', 'slip'][Math.floor((t + 6) / 50) % 4], top = c - 26;
+  const slip = mood === 'slip' && c > 38 && c < 39.6 ? Math.sin((c - 38) / 1.6 * Math.PI * 3) * (1 - (c - 38) / 1.6) : 0;
   local(x, y - hop, s / 46, () => {
     hot('hiker', 0, -22, 48);
+    g.rotate(slip * .5);
     g.scale(face, 1);
     line([[0, -14], [5 * step, 0]], lw * 1.3); line([[0, -14], [-5 * step, 0]], lw * 1.3);
     ink(RR(-13, -31, 9, 15, 3), RED, REDS, 2);
     ink(RR(-5, -31, 10, 18, 4), TEAL, TEALS, 2);
-    const wave = summit || hop ? Math.sin(t * 10) * 5 : 0;
-    if (summit || hop) line([[2, -27], [8, -38 + wave], [6 + wave * .4, -47]], lw * 1.1);
-    else line([[2, -26], [9, -20]], lw * 1.1);
+    const waving = hop || (summit && mood !== 'photo' && mood !== 'snack'), wave = waving ? Math.sin(t * 10) * 5 : 0;
+    if (waving) line([[2, -27], [8, -38 + wave], [6 + wave * .4, -47]], lw * 1.1);
+    else if (summit && mood === 'photo') {
+      line([[2, -27], [10, -34], [11, -38]], lw * 1.1);
+      ink(RR(8, -42, 9, 7, 1.5), LINE, null);
+      if (top % 1.4 < .12) glow(17, -39, 16, '255,250,225', .95);
+    } else if (summit && mood === 'snack') {
+      const bite = Math.sin(top * 5) > 0 ? 0 : 2;
+      line([[2, -27], [8, -32], [6 + bite, -36]], lw * 1.1);
+      ink(RR(4 + bite, -39, 8, 5, 1.5), GOLD, GOLDS, 1);
+      if (bite) words('nom', 10, -58, 9, LINE, 700);
+    } else line([[2, -26], [9, -20]], lw * 1.1);
     line([[10, -26 + (summit ? 0 : step * 2)], [13, 0]], lw * 1.2, '#7a4f2c');
     ink(CC(0, -37, 5.5), '#e6b28c', null);
+    if (season === 'winter') {
+      ink(RR(-6, -33, 12, 4, 2), PINK, null);
+      line([[-4, -31], [-11, -26 + Math.sin(t * 6) * 1.5]], lw * 1.5, PINK);
+    }
     ink(RR(-8, -42, 16, 3.5, 1.5), GOLD, null); ink(RR(-4.5, -48, 9, 7, 3), GOLD, null);
+    if (slip) words('!', 0, -60, 14, RED, 700);
   });
 }
 function hillBand(y, amp, freq, phase, col, shade, floor) {
-  const path = () => { g.moveTo(-20, floor); g.lineTo(-20, y); for (let x = -20; x <= W + 20; x += 14) g.lineTo(x, y + Math.sin(x / W * freq + phase) * amp + Math.sin(x / W * freq * 2.3 + phase * 2) * amp * .35); g.lineTo(W + 20, floor); g.closePath(); };
+  const at = x => y + Math.sin(x / W * freq + phase) * amp + Math.sin(x / W * freq * 2.3 + phase * 2) * amp * .35;
+  const path = () => { g.moveTo(-20, floor); g.lineTo(-20, y); for (let x = -20; x <= W + 20; x += 14) g.lineTo(x, at(x)); g.lineTo(W + 20, floor); g.closePath(); };
   ink(path, col, shade, amp * .7);
-  return x => y + Math.sin(x / W * freq + phase) * amp + Math.sin(x / W * freq * 2.3 + phase * 2) * amp * .35;
+  // winter lays a blanket of snow along the top, lumpy underneath
+  if (season === 'winter') ink(() => {
+    g.moveTo(-20, at(-20));
+    for (let x = -20; x <= W + 20; x += 14) g.lineTo(x, at(x));
+    for (let x = W + 20; x >= -20; x -= 14) g.lineTo(x, at(x) + 7 + Math.sin(x * .09) * 3 + Math.sin(x * .023) * 3);
+    g.closePath();
+  }, CREAM, CREAMS, 3);
+  return at;
 }
 function tree(x, base, h, round) {
   if (round) {
     ink(RR(x - h * .045, base - h * .45, h * .09, h * .46, h * .04), WOOD, WOODS, h * .03);
-    ink(CC(x, base - h * .64, h * .3), '#86b96f', '#669a59', h * .1);
+    const [leaf, leafS] = {autumn: ['#e39a4f', '#c4743a'], spring: ['#f4b9c2', '#df95a3'], winter: ['#a9bfa6', '#8aa487']}[season] || ['#86b96f', '#669a59'];
+    ink(CC(x, base - h * .64, h * .3), leaf, leafS, h * .1);
+    if (season === 'winter') ink(() => { g.moveTo(x - h * .26, base - h * .76); g.quadraticCurveTo(x, base - h * 1.02, x + h * .26, base - h * .76); g.quadraticCurveTo(x, base - h * .84, x - h * .26, base - h * .76); }, CREAM, null, 0);
   } else {
     ink(RR(x - h * .04, base - h * .14, h * .08, h * .16, 2), WOOD, WOODS, 0);
     ink(() => { g.moveTo(x, base - h); g.quadraticCurveTo(x + h * .1, base - h * .55, x + h * .3, base - h * .14); g.quadraticCurveTo(x, base - h * .06, x - h * .3, base - h * .14); g.quadraticCurveTo(x - h * .1, base - h * .55, x, base - h); }, '#4f8f6a', '#3c7457', h * .09);
+    if (season === 'winter') ink(() => { g.moveTo(x, base - h); g.quadraticCurveTo(x + h * .06, base - h * .78, x + h * .14, base - h * .62); g.quadraticCurveTo(x, base - h * .68, x - h * .14, base - h * .62); g.quadraticCurveTo(x - h * .06, base - h * .78, x, base - h); }, CREAM, null, 0);
   }
 }
 function land(t) {
@@ -489,6 +565,27 @@ function land(t) {
     line([[x, y + 8], [x + sway, y]], 1.6, '#3f6b4f');
     if (i % 2) { const keep = lw; lw = 1.4; ink(CC(x + sway, y - 2, 3.6), [CREAM, PINK, GOLD][i % 3], null); lw = keep; }
   }
+}
+
+// ---------- the season, drifting down over everything above ground ----------
+function weather(t) {
+  const gy = py(GROUND), kind = {winter: 'snow', autumn: 'leaf', spring: 'petal'}[season];
+  if (!kind || gy < 0 || (kind !== 'snow' && cam > 1.4)) return;
+  g.save(); g.beginPath(); g.rect(0, 0, W, gy); g.clip();
+  const r = rand(77), n = kind === 'snow' ? (narrow ? 45 : 80) : (narrow ? 12 : 20), keep = lw;
+  lw = 1.2;
+  for (let i = 0; i < n; i++) {
+    const sx = r(), sy = r(), sp = .6 + r() * .6, big = r();
+    const fall = kind === 'snow' ? 34 : 46, y = ((sy * (H + 40) + t * fall * sp) % (H + 40)) - 20;
+    const x = ((sx * W + Math.sin(t * .8 + i) * (kind === 'snow' ? 12 : 30) + t * 8 * sp) % (W + 40) + W + 40) % (W + 40) - 20;
+    if (kind === 'snow') { ink(CC(x, y, 2.2 + big * 2.6), CREAM, null); continue; }
+    local(x, y, 1, () => {
+      g.rotate(t * (1 + big) + i);
+      if (kind === 'leaf') ink(() => { g.moveTo(-7, 0); g.quadraticCurveTo(0, -6, 7, 0); g.quadraticCurveTo(0, 6, -7, 0); }, [RED, GOLD, '#e39a4f'][i % 3], null);
+      else ink(EE(0, 0, 4, 2.6), i % 2 ? PINK : '#f8d2d8', null);
+    });
+  }
+  lw = keep; g.restore();
 }
 
 // ---------- underground ----------
@@ -670,6 +767,7 @@ function seniorScene(t) {
   g.fillStyle = TEAL; g.fillRect(12, -57, 18, 15);
   // the migration: a mine cart of crates rolling along the rails
   const cx = -128 + Math.sin(t * .55) * 22;
+  hot('cart', cx, -40, 44);
   ink(PP([[cx - 42, -46], [cx + 42, -46], [cx + 32, -12], [cx - 32, -12]]), STONE, STONES, 6);
   crate(cx - 34, -76, 30, 30, '#d9a66f'); crate(cx - 2, -70, 26, 24, '#d9a66f');
   line([[cx - 24, -61], [cx - 12, -61]], lw * 1.2, RED); line([[cx - 16, -65], [cx - 11, -61], [cx - 16, -57]], lw * 1.2, RED);
@@ -955,6 +1053,7 @@ function frame(ms) {
   australia();
   headframe(t);
   signpost(t);
+  weather(t);
 
   // the balloon lands in the shaft and becomes the lift on the way down
   const down = clamp(-cam / .45), e = down * down * (3 - 2 * down);
@@ -966,7 +1065,15 @@ function frame(ms) {
   const bx = W * across + Math.sin(t * .6) * 6 * (1 - e);
   if (e < 1) { g.globalAlpha = 1 - e; balloon(bx, by, s, t); g.globalAlpha = 1; }
   const k = Math.min(1, shaftW() / 120);
-  if (e > 0) { g.globalAlpha = e; liftCage(bx, by, k, t); g.globalAlpha = 1; }
+  if (e > 0) {
+    // on the cart ride the lift rattles and the rider can't help it
+    const shake = riding ? Math.sin(now * 40) * 3 : 0;
+    g.globalAlpha = e; liftCage(bx + shake, by, k, t); g.globalAlpha = 1;
+    if (riding) {
+      for (let i = 0; i < 5; i++) { const dx = (i - 2) * 22 * k, len = 30 + (i % 2) * 24; line([[bx + dx, by - 90 * k - len], [bx + dx, by - 90 * k - len - 40]], 2, 'rgba(255,246,230,.6)'); }
+      local(Math.min(W - 46, bx + 70 * k) + shake, by - 70 * k, 1, () => { g.rotate(-.08); ink(RR(-40, -15, 80, 30, 6), CREAM, CREAMS, 3); words('Wheee!', 0, 1, 16, RED, 700); });
+    }
+  }
 
   fireworks();
   g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
