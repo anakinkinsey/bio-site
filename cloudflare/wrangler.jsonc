@@ -1,10 +1,26 @@
 {
   "name": "bio-site",
+  "main": "src/index.js",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./public", "not_found_handling": "single-page-application" },
-  // Production serves the apex domain. Routes are not inherited by envs, so staging stays on workers.dev.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // the visit counter lives in the worker; everything else is a static file
+    "run_worker_first": ["/api/*"]
+  },
+  // Production serves the apex domain. Routes and bindings are not inherited by envs,
+  // so staging stays on workers.dev with its own counter database.
   "routes": [{ "pattern": "anakinkinsey.com", "custom_domain": true }],
+  "d1_databases": [
+    { "binding": "VIEWS", "database_name": "bio-site-views", "database_id": "b21b9fbe-410d-45a8-a339-0303515ef5f9" }
+  ],
   "env": {
-    "staging": { "name": "bio-site-staging" }
+    "staging": {
+      "name": "bio-site-staging",
+      "d1_databases": [
+        { "binding": "VIEWS", "database_name": "bio-site-views-staging", "database_id": "4a55bd80-a151-42cd-8da9-a54ed5df172a" }
+      ]
+    }
   }
 }
