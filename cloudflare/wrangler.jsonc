@@ -2,6 +2,8 @@
   "name": "bio-site",
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./public", "not_found_handling": "single-page-application" },
+  // Production serves the apex domain. Routes are not inherited by envs, so staging stays on workers.dev.
+  "routes": [{ "pattern": "anakinkinsey.com", "custom_domain": true }],
   "env": {
     "staging": { "name": "bio-site-staging" }
   }
