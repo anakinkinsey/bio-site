@@ -46,7 +46,7 @@ body.film #found,body.film #views,body.film #sound,body.film #toast{visibility:h
 .spot.sign[aria-expanded=true]{background:#8a5a36}
 :focus-visible{outline:3px solid #f2b84b;outline-offset:3px}
 
-#note{position:fixed;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100svh - 24px);overflow-y:auto;overscroll-behavior:contain;background:var(--paper);border:1.5px solid var(--ink);padding:26px 24px 22px;border-radius:3px 6px 4px 5px;rotate:.8deg;box-shadow:1px 2px 0 rgba(43,35,64,.25),5px 10px 18px -8px rgba(43,35,64,.4);z-index:3;animation:pop .22s ease}
+#note{position:fixed;width:min(340px,calc(100vw - 24px));background:var(--paper);border:1.5px solid var(--ink);padding:26px 24px 22px;border-radius:3px 6px 4px 5px;rotate:.8deg;box-shadow:1px 2px 0 rgba(43,35,64,.25),5px 10px 18px -8px rgba(43,35,64,.4);z-index:3;animation:pop .22s ease}
 #note[hidden]{display:none}
 @keyframes pop{from{translate:0 8px;opacity:0}}
 #note h2{font-size:27px;line-height:1.1;margin:6px 34px 12px 0}
@@ -103,15 +103,15 @@ const LINE = '#2b2340', CREAM = '#fff6e6', CREAMS = '#ecd9bb', RED = '#e0604a', 
   TEAL = '#4aa3a0', TEALS = '#35807e', PINK = '#ef9a8a', PINKS = '#d0786d', WOOD = '#c48a55', WOODS = '#9c6a3f', STONE = '#8e8aa6', STONES = '#6f6a8a';
 
 const THINGS = [
-  {label:'About me', rider:true, when:'Hi', name:'I’m Anakin', text:['I’m a site reliability engineer with five years of building and running systems on AWS. I mostly work in Go and Terraform, and I’ve also used Kubernetes, TypeScript and React.','I’ve led big incidents as incident commander, and I like teaching teams about SLOs and incidents.','<b>Tools:</b> Go, Terraform, AWS (Lambda, SQS, SNS, ACM), Kubernetes, TypeScript, React, New Relic, Sumo Logic, PagerDuty, LaunchDarkly.']},
+  {label:'About me', rider:true, when:'Hi', name:'I’m Anakin', text:['I’m a site reliability engineer. I mostly work in Go and Terraform on AWS, and I’ve also used Kubernetes, TypeScript and React.']},
   // up: side projects, one sky lantern each
   {label:'PulseDeck', alt:1.5, x:.74, nx:.8, lantern:0, band:RED, when:'Side project', name:'PulseDeck', text:['Shows the heart rates of everyone in a gym class live on a TV. It has an iPhone app for running the class.'], links:[['App Store','https://apps.apple.com/app/id6800533872']]},
   {label:'Chess Coach', alt:2.1, x:.26, nx:.2, lantern:1, band:TEAL, when:'Side project', name:'Chess Coach', text:['Watches for finished chess.com games and reviews each one move by move, with short notes on what decided it.']},
   {label:'Say hello', sign:true, x:.33, nx:.17, when:'Contact', name:'Say hello', text:['Email is the best way to reach me.'], links:[['Email','mailto:anakinkinsey.hcs@gmail.com'],['GitHub','https://github.com/anakinkinsey'],['LinkedIn','https://www.linkedin.com/in/anakin-kinsey-483958162/']]},
   // down: resume, newest first, one cave each
-  {label:'Senior SRE · 2023–25', alt:-.5, side:-1, room:0, when:'2023 – 2025', name:'Senior Site Reliability Engineer, Xero', text:['I was incident commander for large incidents across many teams, and on call for SRE through PagerDuty.','Late in a company-wide migration, we found it depended on an old Go codebase nobody knew. I learned it and upgraded it in a few days so the migration stayed on time.','I led the move of an internal tool to a new vendor from start to finish, working with the teams that used it and using LaunchDarkly to keep the switch safe.','I ran SLO and incident training for teams in the US and UK, and mentored engineers on writing clear Go.']},
-  {label:'SRE · 2020–23', alt:-1.38, side:1, room:1, when:'2020 – 2023', name:'Site Reliability Engineer, Xero', text:['I designed a product that tells teams about AWS maintenance they need to do, with reminders, due dates and reports for managers.','I built automatic AWS resource tagging with Lambda, SQS and SNS, in Go and Terraform.','I made a React page in TypeScript that shows teams their AWS infrastructure, and a search over past incidents so their lessons are easy to find.','I set up monitors, alerts and dashboards in New Relic and Sumo Logic, and wrote Terraform modules that deploy across many AWS accounts.','I got my AWS Certified Solutions Architect – Associate in March 2021.']},
-  {label:'Intern · 2019', alt:-2.26, side:-1, room:2, when:'May – Aug 2019', name:'Site Reliability Intern, Xero', text:['I learned serverless computing on AWS, and built a system that renews AWS ACM certificates automatically.']},
+  {label:'Senior SRE · 2023–25', alt:-.5, side:-1, room:0, when:'2023 – 2025', name:'Senior Site Reliability Engineer, Xero', text:['I was incident commander for large incidents across teams.','I led an internal tool migration and trained teams in the US and UK on SLOs and incidents.']},
+  {label:'SRE · 2020–23', alt:-1.38, side:1, room:1, when:'2020 – 2023', name:'Site Reliability Engineer, Xero', text:['I built AWS resource tagging with Lambda, SQS and SNS in Go and Terraform, and a React page for infrastructure information.','I also got my AWS Solutions Architect Associate in 2021.']},
+  {label:'Intern · 2019', alt:-2.26, side:-1, room:2, when:'May – Aug 2019', name:'Site Reliability Intern, Xero', text:['I learned serverless on AWS and built a system that renews AWS certificates automatically.']},
   {label:'School · 2016–19', alt:-3.1, side:1, room:3, when:'2016 – 2019', name:'Coastal Carolina University', text:['BS in Computer Science. I also tutored other CS students in Java, Python, operating systems and Linux.']},
   {label:'Resume PDF', alt:-3.5, side:-1, chest:true, when:'The whole thing', name:'My resume', text:['Everything on one page.'], links:[['Open the PDF','../app/static/files/resume.pdf']]}
 ];
