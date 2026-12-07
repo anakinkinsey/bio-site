@@ -295,14 +295,21 @@ function setSound(on) {
   if (on) { audio().resume(); tone(784, .18, {vol: .12}); } else if (sound.ctx) sound.ctx.suspend();
 }
 soundBtn.onclick = e => { e.stopPropagation(); setSound(!sound.on); };
+// phones pause audio when you switch apps; pick it back up when you return
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sound.on && sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume(); });
 // browsers only allow sound after a tap, so a saved "on" waits for the first one
 // sound was on last visit: browsers only allow audio after a tap, click or key press,
 // so the button says off until then, and the first one (anywhere) turns it back on
 try {
   if (localStorage.getItem('ak-sound') === '1') {
+    // a scroll doesn't count on phones, so keep trying until audio is really running
     const kinds = ['pointerup', 'touchend', 'click', 'keydown'];
     const stop = () => kinds.forEach(k => removeEventListener(k, wake, true));
-    const wake = e => { stop(); if (!soundBtn.contains(e.target) && !sound.on) setSound(true); };
+    const wake = e => {
+      if (sound.on || soundBtn.contains(e.target)) return stop();
+      const ctx = audio();
+      ctx.resume().then(() => { if (ctx.state === 'running' && !sound.on) { stop(); setSound(true); } }, () => {});
+    };
     kinds.forEach(k => addEventListener(k, wake, true));
   }
 } catch {}
@@ -1382,7 +1389,8 @@ function frame(ms) {
   if (aus) {
     g.fillStyle = '#1e141c'; g.fillRect(0, 0, W, H);
     const [hx, hy] = outback(t);
-    fireworks();
+    // upside down down under: rockets shoot down from the top and the sparks fall up
+    g.save(); g.translate(0, H); g.scale(1, -1); fireworks(); g.restore();
     const s = since('aus');
     // out of the white flash, and the film bars slide away
     if (s < .4 && !still) { g.fillStyle = `rgba(255,246,230,${1 - s / .4})`; g.fillRect(0, 0, W, H); }
