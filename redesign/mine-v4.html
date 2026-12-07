@@ -539,11 +539,12 @@ function sky(t) {
     ink(cloudPath(x, y, w), fill, shade, w * .06);
     hot('rain', x, y - w * .06, w * .3, i);
   }
-  // a few birds near the ground
-  if (cam < 1.2) for (let i = 0; i < 4; i++) {
-    const flee = since('birds') < 3.5 ? since('birds') : 0, x = ((i * .23 + t * .012) % 1.2 - .1) * W + flee * flee * 90 * (i % 2 ? 1 : -.6), y = py(.62 + (i % 2) * .08) + Math.sin(t * 2 + i) * 6 - flee * flee * 70, f = Math.sin(t * (flee ? 22 : 7) + i * 2) * 4;
-    hot('birds', x, y, 18);
-    line([[x - 9, y - 2 - f], [x - 3, y], [x, y - 3], [x + 3, y], [x + 9, y - 2 - f]], 2);
+  // a few birds in open sky, above the mountain peaks
+  if (cam < 1.7) for (let i = 0; i < 4; i++) {
+    const flee = since('birds') < 3.5 ? since('birds') : 0, x = ((i * .23 + t * .004) % 1.2 - .1) * W + flee * flee * 90 * (i % 2 ? 1 : -.6), y = py(1.0 + (i % 2) * .08) + Math.sin(t * 2 + i) * 6 - flee * flee * 70, f = Math.sin(t * (flee ? 22 : 7) + i * 2) * 4;
+    // big tap circle and a slow drift, so a thumb can catch them
+    hot('birds', x, y, 34);
+    line([[x - 13, y - 3 - f * 1.4], [x - 4, y], [x, y - 4], [x + 4, y], [x + 13, y - 3 - f * 1.4]], 2.6);
   }
   THINGS.filter(o => o.lantern !== undefined).forEach(o => skyLantern(o, t));
 }
