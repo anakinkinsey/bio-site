@@ -180,7 +180,7 @@ const EGGS = {
   mole: 'You woke the mole.', beacon: 'Incident resolved.', rack: 'Blinkenlights.', fossil: 'Not quite a fossil.',
   gears: 'Full steam ahead.', cap: 'Caps off!', chest: 'Treasure!', moon: `Make a wish on tonight’s ${phaseName}.`,
   hiker: 'Hello from up here!', cart: 'All aboard! Next stop: Australia.',
-  roo: 'G’day, mate!'
+  roo: 'G’day, mate!', robot: 'Beep boop! Dance break.'
 };
 const TOTAL = Object.keys(EGGS).length;
 let found;
@@ -217,6 +217,7 @@ function poke(h) {
   try { localStorage.setItem('ak-secrets', JSON.stringify([...found])); } catch {}
   count();
   if (h.id === 'roo') sfx.boing();
+  if (h.id === 'robot') sfx.beepBoop();
   first ? sfx.found() : sfx.again();
   if (first && found.size === TOTAL) celebrate();
   toastEl.textContent = EGGS[h.id] + (first && found.size === TOTAL ? ' You found them all!' : '');
@@ -321,6 +322,7 @@ const sfx = {
   drip: () => { const f = 900 + Math.random() * 700; tone(f, .22, {vol: .07, to: f * 1.9}); },
   kookaburra: () => { for (let i = 0; i < 10; i++) tone(i % 2 ? 1150 : 780, .1, {vol: .045, at: i * .09 + (i > 5 ? .15 : 0), type: 'triangle', to: i % 2 ? 900 : 1100}); },
   boing: () => tone(180, .45, {vol: .14, to: 620}),
+  beepBoop: () => [523, 659, 523, 784, 659, 880, 784, 1047].forEach((f, i) => tone(f, .12, {vol: .05, at: i * .14, type: 'square'})),
   dig: () => { hiss(1.1, {vol: .35, freq: 160, type: 'lowpass'}); for (let i = 0; i < 6; i++) hiss(.08, {vol: .15, at: i * .13, freq: 400}); },
   pop: at => { hiss(.35, {vol: .22, at, freq: 700}); tone(90, .3, {vol: .12, at, to: 40}); },
   clack: () => hiss(.05, {vol: .12, freq: 2200})
@@ -863,20 +865,34 @@ function nowScene(t) {
   line([[-124, -74], [-112, -76], [-104, -94], [-94, -70], [-84, -86], [-72, -82], [-58, -84]], lw * 1.3, CREAM);
   words('p99 ok', -90, -100, 11, CREAM);
   beam(-90, -48, -90, -40, 6, STONES);
-  // the robot
-  const bob = Math.sin(t * 2) * 3, blink = (t % 4) < .12;
+  // the robot: poke it and it dances
+  hot('robot', 36, -92, 58);
+  const dt = since('robot'), dance = dt < 4 ? Math.min(1, dt * 4, (4 - dt) * 2) : 0;
+  const beat = t * 9, hop = Math.abs(Math.sin(beat)) * 10 * dance, sway = Math.sin(beat) * .14 * dance;
+  const bob = Math.sin(t * 2) * 3 * (1 - dance) - hop, blink = !dance && (t % 4) < .12;
+  g.save(); g.translate(36, 0); g.rotate(sway); g.translate(-36, 0);
+  for (const dx of [22, 50]) ink(RR(dx - 8, -40 - hop * .4, 16, 40 + hop * .4, 4), '#a9a2c0', null);
   line([[36, -150 + bob], [36, -132 + bob]], lw * 1.2);
-  ink(CC(36, -153 + bob, 6), RED, REDS, 2);
+  ink(CC(36, -153 + bob, 6), dance ? GOLD : RED, dance ? GOLDS : REDS, 2);
   ink(RR(6, -132 + bob, 60, 46, 10), '#cfc8de', '#a9a2c0', 5);
   ink(RR(14, -124 + bob, 44, 26, 6), '#3a3150', null);
-  if (blink) { line([[22, -111 + bob], [30, -111 + bob]], lw, '#8ff0c0'); line([[42, -111 + bob], [50, -111 + bob]], lw, '#8ff0c0'); }
+  if (dance) for (const ex of [26, 46]) { glow(ex, -111 + bob, 9, '140,240,190', .6); line([[ex - 5, -108 + bob], [ex, -114 + bob], [ex + 5, -108 + bob]], lw * 1.1, '#8ff0c0'); }
+  else if (blink) { line([[22, -111 + bob], [30, -111 + bob]], lw, '#8ff0c0'); line([[42, -111 + bob], [50, -111 + bob]], lw, '#8ff0c0'); }
   else { glow(26, -111 + bob, 9, '140,240,190', .6); glow(46, -111 + bob, 9, '140,240,190', .6); ink(CC(26, -111 + bob, 4), '#8ff0c0', null, 0, false); ink(CC(46, -111 + bob, 4), '#8ff0c0', null, 0, false); }
-  ink(RR(12, -84, 48, 44, 8), '#cfc8de', '#a9a2c0', 5);
-  ink(RR(26, -74, 20, 12, 3), GOLD, GOLDS, 2);
-  const wave = Math.sin(t * 3) * .4;
-  line([[12, -72], [-8, -86 + wave * 20]], 6 + lw * 2, LINE); line([[12, -72], [-8, -86 + wave * 20]], 6, '#cfc8de');
-  line([[60, -72], [74, -50]], 6 + lw * 2, LINE); line([[60, -72], [74, -50]], 6, '#cfc8de');
-  for (const dx of [22, 50]) ink(RR(dx - 8, -40, 16, 40, 4), '#a9a2c0', null);
+  ink(RR(12, -84 - hop, 48, 44, 8), '#cfc8de', '#a9a2c0', 5);
+  ink(RR(26, -74 - hop, 20, 12, 3), GOLD, GOLDS, 2);
+  const wave = Math.sin(t * 3) * .4, swing = Math.sin(beat) * 16;
+  const lHand = dance ? [-6, -118 - hop + swing] : [-8, -86 + wave * 20], rHand = dance ? [78, -118 - hop - swing] : [74, -50];
+  line([[12, -72 - hop], lHand], 6 + lw * 2, LINE); line([[12, -72 - hop], lHand], 6, '#cfc8de');
+  line([[60, -72 - hop], rHand], 6 + lw * 2, LINE); line([[60, -72 - hop], rHand], 6, '#cfc8de');
+  g.restore();
+  // music notes drifting up while it dances
+  if (dance) for (let i = 0; i < 3; i++) {
+    const u = (dt * .7 + i / 3) % 1;
+    g.globalAlpha = dance * Math.sin(u * Math.PI);
+    words(i % 2 ? '♫︎' : '♪︎', 90 + i * 14 + Math.sin(u * 6 + i) * 8, -120 - u * 70, 22, i % 2 ? RED : TEALS, 400, 'center', 'serif');
+    g.globalAlpha = 1;
+  }
 }
 function seniorScene(t) {
   // whiteboard on an easel, for SLO and incident training
