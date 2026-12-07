@@ -296,7 +296,16 @@ function setSound(on) {
 }
 soundBtn.onclick = e => { e.stopPropagation(); setSound(!sound.on); };
 // browsers only allow sound after a tap, so a saved "on" waits for the first one
-try { if (localStorage.getItem('ak-sound') === '1') { soundBtn.textContent = '♪ Sound: on'; soundBtn.setAttribute('aria-pressed', true); addEventListener('pointerdown', () => { if (!sound.on && soundBtn.getAttribute('aria-pressed') === 'true') setSound(true); }, {once: true, capture: true}); } } catch {}
+// sound was on last visit: browsers only allow audio after a tap, click or key press,
+// so the button says off until then, and the first one (anywhere) turns it back on
+try {
+  if (localStorage.getItem('ak-sound') === '1') {
+    const kinds = ['pointerup', 'touchend', 'click', 'keydown'];
+    const stop = () => kinds.forEach(k => removeEventListener(k, wake, true));
+    const wake = e => { stop(); if (!soundBtn.contains(e.target) && !sound.on) setSound(true); };
+    kinds.forEach(k => addEventListener(k, wake, true));
+  }
+} catch {}
 document.addEventListener('visibilitychange', () => { if (!sound.ctx) return; document.hidden ? sound.ctx.suspend() : sound.on && sound.ctx.resume(); });
 // one note: a quick attack and a ringing fade, optionally sliding to another pitch
 function tone(freq, dur, {type = 'sine', vol = .15, at = 0, to = null} = {}) {
